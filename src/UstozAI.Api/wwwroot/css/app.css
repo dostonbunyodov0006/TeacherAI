@@ -867,3 +867,31 @@ dialog.subject-picker::backdrop { background: #04070dcc; backdrop-filter: blur(3
 /* winter mittens on the whole-body puppet */
 .call-card[data-season="winter"] .body-scene #b-hand-l path[fill^="url"], .call-card[data-season="winter"] .body-front #b-hand-r path[fill^="url"] { fill: #c62f3a; }
 .call-card[data-season="winter"] .body-scene #b-hand-l path[stroke^="url"], .call-card[data-season="winter"] .body-front #b-hand-r path[stroke^="url"] { stroke: #c62f3a; }
+
+/* ===== Teacher at home: real time of day, table lamp, the cat ===== */
+.call-card { background: linear-gradient(180deg, #cdbb9f 0%, #b29f84 70%, #5a4029 100%); }
+.wx .night-dim { fill: #0b1530; opacity: 0; transition: opacity 2s; }
+.call-card[data-daytime="morning"] .wx .night-dim { opacity: .06; fill: #ffcf9a; }
+.call-card[data-daytime="evening"] .wx .night-dim { opacity: .2; fill: #3a2a40; }
+.call-card[data-daytime="night"] .wx .night-dim { opacity: .42; }
+.wx .lamp-on { opacity: 0; transition: opacity 2s; }
+.call-card[data-daytime="evening"] .wx .lamp-on { opacity: .75; }
+.call-card[data-daytime="night"] .wx .lamp-on { opacity: 1; }
+.wx .sky-tint { fill: transparent; transition: fill 2s; }
+.call-card[data-daytime="morning"] .wx .sky-tint { fill: #ffd2a050; }
+.call-card[data-daytime="evening"] .wx .sky-tint { fill: #ff8a4c66; }
+.call-card[data-daytime="night"] .wx .sky-tint { fill: #0a1433e6; }
+.wx .night-sky { display: none; }
+.call-card[data-daytime="night"] .wx .night-sky { display: inline; }
+.call-card[data-daytime="night"] .wx .s-summer.sx circle[fill="#fff6c2"], .call-card[data-daytime="evening"] .wx .wx-bird,
+.call-card[data-daytime="night"] .wx .wx-bird { display: none; }
+.call-card[data-daytime="night"] .wx .s-summer, .call-card[data-daytime="night"] .wx .s-spring { filter: brightness(.55); }
+.wx .wx-star { fill: #fff; animation: wxTwinkle var(--d) ease-in-out infinite; animation-delay: var(--dl); }
+@keyframes wxTwinkle { 50% { opacity: .25; } }
+/* cat: breathing + a slow tail */
+.wx .cat-body { transform-box: fill-box; transform-origin: 50% 100%; animation: catBreath 3.6s ease-in-out infinite; }
+@keyframes catBreath { 50% { transform: scale(1.025, 1.07); } }
+.wx .cat-tail { transform-box: fill-box; transform-origin: 0% 80%; animation: catTail 7s ease-in-out infinite; }
+@keyframes catTail { 0%, 60%, 100% { transform: rotate(0deg); } 70% { transform: rotate(-14deg); } 80% { transform: rotate(6deg); } 90% { transform: rotate(-8deg); } }
+.wx .cat-head { transform-box: fill-box; transform-origin: 80% 80%; animation: catHead 11s ease-in-out infinite; }
+@keyframes catHead { 0%, 85%, 100% { transform: rotate(0deg); } 90% { transform: rotate(-4deg); } }

@@ -1,6 +1,7 @@
 // Seasons: the classroom window shows the chosen season live (snow, spring rain running down the glass, falling autumn
 // leaves, summer sun and birds), the wall clock shows the real time, and Teacher dresses for the weather
-// (winter: hat, scarf, mittens · autumn: scarf · spring: a flower · summer: as is).
+// (winter: hat, scarf, mittens · autumn: scarf · spring: a flower · summer: as is). Like a real tutor at home: the
+// time of day is real too — morning light, evening glow, night sky with the table lamp on — and the cat sleeps nearby.
 //
 // Everything lives in its own unblurred SVG layer (.wx) with the room's viewBox, so the animated particles never force
 // the big blurred room picture to repaint. The choice (auto = by today's month) is remembered in localStorage.
@@ -55,6 +56,9 @@ function windowSvg() {
   for (let i = 0; i < 18; i++) {                       // tiny static droplets left on the glass
     drops += `<circle cx="${f1(R(W.x + 3, W.x + W.w - 3))}" cy="${f1(R(W.y + 4, W.y + W.h - 6))}" r="${f1(R(0.5, 1.2))}" fill="#fff" opacity=".45"/>`;
   }
+  let stars = '';
+  for (let i = 0; i < 22; i++)
+    stars += `<circle class="wx-star" cx="${f1(R(W.x + 2, W.x + W.w - 2))}" cy="${f1(R(W.y + 4, W.y + 150))}" r="${f1(R(0.5, 1.3))}" style="--d:${f1(R(2, 5))}s;--dl:-${f1(R(0, 5))}s"/>`;
   for (let i = 0; i < 3; i++)
     birds += `<path class="wx-p wx-bird" d="M${W.x - 20} ${f1(R(W.y + 25, W.y + 80))} q4 -4 8 0 q4 -4 8 0" style="--d:${f1(R(14, 22))}s;--dl:-${f1(R(0, 20))}s"/>`;
 
@@ -73,7 +77,12 @@ function windowSvg() {
     <linearGradient id="wxSky" x1="0" y1="0" x2="0" y2="1"><stop class="sky-a" offset="0"/><stop class="sky-b" offset="1"/></linearGradient>
     <radialGradient id="wxFrost" cx="0" cy="0" r="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
     <linearGradient id="wxGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="wxLampGlow" cx="50%" cy="45%" r="50%"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
   </defs>
+  <!-- time of day: the room darkens in the evening / at night, the table lamp is on -->
+  <rect class="night-dim" x="-300" y="-300" width="1280" height="1100"/>
+  <g class="lamp-on"><ellipse cx="525" cy="300" rx="120" ry="95" fill="url(#wxLampGlow)"/>
+    <path d="M504 304 L546 304 L536 270 L514 270 Z" fill="#ffe7a8"/><ellipse cx="525" cy="306" rx="22" ry="4" fill="#fff3c4" opacity=".9"/></g>
   <g clip-path="url(#wxClip)">
     <rect x="${W.x - 10}" y="${W.y - 10}" width="${W.w + 20}" height="${W.h + 20}" fill="url(#wxSky)"/>
     <g class="sx s-summer s-spring"><circle cx="42" cy="124" r="13" fill="#fff6c2"/><circle cx="42" cy="124" r="22" fill="#fff3a8" opacity=".35"/></g>
@@ -93,6 +102,10 @@ function windowSvg() {
     <g class="sx s-spring">${rain}${petals}</g>
     <g class="sx s-autumn">${leaves}</g>
     <g class="sx s-summer">${birds}</g>
+    <rect class="sky-tint" x="${W.x - 10}" y="${W.y - 10}" width="${W.w + 20}" height="${W.h + 20}"/>
+    <g class="night-sky">${stars}<circle cx="104" cy="122" r="11" fill="#f4f1dc"/><circle cx="109" cy="118" r="10" fill="#1a2547" opacity=".0"/>
+      <circle cx="100" cy="119" r="2" fill="#dcd8bf"/><circle cx="107" cy="127" r="1.6" fill="#dcd8bf"/>
+      <g fill="#ffd27a" opacity=".85"><rect x="30" y="286" width="3" height="3"/><rect x="44" y="280" width="3" height="3"/><rect x="62" y="290" width="3" height="3"/></g></g>
     <rect x="${W.x}" y="${W.y}" width="${W.w}" height="${W.h}" fill="url(#wxGlass)"/>
     <g class="sx s-spring s-autumn">${drops}</g>
     <g class="sx s-winter">
@@ -107,17 +120,36 @@ function windowSvg() {
   <path d="M112 ${W.y + W.h + 2} L108 ${W.y + W.h - 22} L136 ${W.y + W.h - 22} L132 ${W.y + W.h + 2} Z" fill="#b5653a"/>
   <path d="M122 ${W.y + W.h - 22} C112 ${W.y + W.h - 44} 108 ${W.y + W.h - 54} 116 ${W.y + W.h - 58} C120 ${W.y + W.h - 44} 122 ${W.y + W.h - 34} 122 ${W.y + W.h - 22}
            C125 ${W.y + W.h - 40} 132 ${W.y + W.h - 50} 140 ${W.y + W.h - 52} C142 ${W.y + W.h - 40} 132 ${W.y + W.h - 30} 122 ${W.y + W.h - 22}" fill="#4f9a5a"/>
+  <!-- curtains with tie-backs -->
+  <path d="M-14 74 L22 74 C14 150 24 230 14 340 L-14 340 Z" fill="#7a8f6a"/>
+  <path d="M170 74 L132 74 C140 150 130 230 142 340 L170 340 Z" fill="#7a8f6a"/>
+  <g stroke="#5f7352" stroke-width="2" opacity=".6" fill="none"><path d="M-2 80 C-4 170 2 260 -6 336"/><path d="M10 80 C8 170 16 260 6 336"/>
+    <path d="M158 80 C160 170 152 260 160 336"/><path d="M146 80 C148 170 140 260 152 336"/></g>
+  <path d="M12 222 q10 6 2 14 M136 222 q-10 6 -2 14" stroke="#d4a93c" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <rect x="-12" y="66" width="190" height="9" rx="4" fill="#6e4a2c"/>
+  <!-- the cat, asleep on the dresser: breathing, a lazy tail -->
+  <g class="cat" transform="translate(620 344)">
+    <path class="cat-tail" d="M26 -6 C46 -6 52 -18 44 -26" fill="none" stroke="#d9893f" stroke-width="8" stroke-linecap="round"/>
+    <g class="cat-body"><ellipse cx="0" cy="-15" rx="32" ry="16" fill="#d9893f"/>
+      <path d="M-8 -29 q4 10 0 22 M4 -30 q4 10 0 24 M16 -27 q4 8 0 20" stroke="#b8692b" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+    <g class="cat-head"><circle cx="-28" cy="-12" r="13" fill="#e09a50"/>
+      <path d="M-38 -20 L-36 -33 L-29 -23 Z M-22 -23 L-15 -32 L-15 -18 Z" fill="#e09a50"/>
+      <path d="M-35 -21 L-34.5 -28 L-31 -23 Z" fill="#f4b9a0"/>
+      <path d="M-35 -12 q3 2 6 0 M-25 -12 q3 2 6 0" stroke="#5a3a20" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <circle cx="-27" cy="-7" r="1.4" fill="#c46a6a"/></g>
+    <ellipse cx="-14" cy="-1" rx="12" ry="4" fill="#e09a50"/>
+  </g>
   <!-- wall clock: real time -->
-  <g transform="translate(628 118)">
-    <circle r="31" fill="#000" opacity=".18" transform="translate(2 3)"/>
-    <circle r="30" fill="#f8f6f0" stroke="#3a3a3a" stroke-width="5"/>
+  <g transform="translate(578 110)">
+    <circle r="27" fill="#000" opacity=".18" transform="translate(2 3)"/>
+    <circle r="26" fill="#f8f6f0" stroke="#3a3a3a" stroke-width="4.5"/>
     <g stroke="#3a3a3a" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => {
-      const a = (i * Math.PI) / 6, r1 = i % 3 ? 21 : 18;
-      return `<path d="M${(Math.sin(a) * r1).toFixed(1)} ${(-Math.cos(a) * r1).toFixed(1)} L${(Math.sin(a) * 24).toFixed(1)} ${(-Math.cos(a) * 24).toFixed(1)}" stroke-width="${i % 3 ? 1.4 : 2.4}"/>`;
+      const a = (i * Math.PI) / 6, r1 = i % 3 ? 18 : 15.5;
+      return `<path d="M${(Math.sin(a) * r1).toFixed(1)} ${(-Math.cos(a) * r1).toFixed(1)} L${(Math.sin(a) * 21).toFixed(1)} ${(-Math.cos(a) * 21).toFixed(1)}" stroke-width="${i % 3 ? 1.4 : 2.4}"/>`;
     }).join('')}</g>
-    <path class="clk-h" d="M0 3 L0 -13" stroke="#222" stroke-width="3.4" stroke-linecap="round"/>
-    <path class="clk-m" d="M0 4 L0 -20" stroke="#222" stroke-width="2.2" stroke-linecap="round"/>
-    <path class="clk-s" d="M0 6 L0 -22" stroke="#c0392b" stroke-width="1" stroke-linecap="round"/>
+    <path class="clk-h" d="M0 3 L0 -11" stroke="#222" stroke-width="3.4" stroke-linecap="round"/>
+    <path class="clk-m" d="M0 4 L0 -17" stroke="#222" stroke-width="2.2" stroke-linecap="round"/>
+    <path class="clk-s" d="M0 6 L0 -19" stroke="#c0392b" stroke-width="1" stroke-linecap="round"/>
     <circle r="2.6" fill="#c0392b"/>
   </g>`;
 }
@@ -181,6 +213,10 @@ export class SeasonDirector {
 
   #tickClock() {
     const d = new Date();
+    const hr = d.getHours();
+    let phase = hr >= 20 || hr < 5 ? 'night' : hr < 8 ? 'morning' : hr < 17 ? 'day' : 'evening';
+    try { phase = localStorage.getItem('ustoz.daytime') || phase; } catch { /* preview override (dev) */ }
+    if (this.#card.dataset.daytime !== phase) this.#card.dataset.daytime = phase;
     const s = d.getSeconds(), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
     this.#hands.h?.setAttribute('transform', `rotate(${(h * 30).toFixed(2)})`);
     this.#hands.m?.setAttribute('transform', `rotate(${(m * 6).toFixed(2)})`);
