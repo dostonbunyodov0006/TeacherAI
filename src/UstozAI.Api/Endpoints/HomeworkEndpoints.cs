@@ -48,7 +48,8 @@ public static class HomeworkEndpoints
         });
 
         g.MapPost("/{id:guid}/submit", async (Guid id, HomeworkAnswers answers, HttpContext http, HomeworkService svc, CancellationToken ct) =>
-            await svc.SubmitAsync(http.User.UserId(), id, answers, ct) is { } r ? Results.Ok(r) : Results.Conflict("Topshirib bo'lmaydi"));
+            await svc.SubmitAsync(http.User.UserId(), id, answers, ct) is { } r ? Results.Ok(r) : Results.Conflict("Topshirib bo'lmaydi"))
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(64 * 1024));          // answers are small
 
         g.MapPost("/{id:guid}/retry", async (Guid id, HttpContext http, HomeworkService svc, CancellationToken ct) =>
             await svc.RetryAsync(http.User.UserId(), id, ct) ? Results.Accepted() : Results.Conflict());
@@ -83,8 +84,10 @@ public static class HomeworkEndpoints
             var row = await db.Progress.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == uid && p.Subject == subject, ct);
             var level = Syllabus.IsLevel(row?.Level) ? row!.Level! : "A0";
             var topics = Syllabus.TopicsFor(subject, level);
-            var current = Math.Clamp(row?.LessonIndex ?? 0, 0, Math.Max(0, topics.Count - 1));
-            return Results.Ok(new { subject, level, levelName = Syllabus.LevelName(level), current = current + 1, topics });
+            var index = Math.Max(0, row?.LessonIndex ?? 0);
+            var review = topics.Count > 0 && index >= topics.Count;      // after the last topic: a review round from the start
+            var current = topics.Count == 0 ? 0 : index % topics.Count;
+            return Results.Ok(new { subject, level, levelName = Syllabus.LevelName(level), current = current + 1, review, topics });
         }).RequireAuthorization();
 
         // Jump to a lesson of the current level (repeat an old topic or skip ahead).

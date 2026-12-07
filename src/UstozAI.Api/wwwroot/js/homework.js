@@ -7,7 +7,7 @@ const SUBJECT = { english: 'English', russian: 'Русский' };
 const dayKey = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
 
 export class HomeworkPanel {
-  #panel; #body; #title; #poll = 0; #openId = null;
+  #panel; #body; #title; #poll = 0; #openId = null; #openState = null;
   onCount = (_pending) => {};       // sidebar badge
   onClosed = () => {};
 
@@ -46,7 +46,9 @@ export class HomeworkPanel {
   async #tick() {
     const list = await this.refreshCount();
     if (this.isOpen && !this.#openId) this.#renderList(list);
-    if (this.isOpen && this.#openId && list.find((h) => h.id === this.#openId)?.state !== 'preparing') this.openItem(this.#openId);
+    // re-render the open homework ONLY when it has just become ready — never while the student is filling it in
+    const st = this.#openId ? list.find((h) => h.id === this.#openId)?.state : null;
+    if (this.isOpen && this.#openId && this.#openState === 'preparing' && st && st !== 'preparing') this.openItem(this.#openId);
   }
 
   async showList() {
@@ -89,6 +91,7 @@ export class HomeworkPanel {
     this.#panel.classList.add('detail');
     const h = await auth.api(`/api/homework/${id}`).catch(() => null);
     if (!h || this.#openId !== id) return;
+    this.#openState = h.state;
     this.#title.textContent = h.title;
     if (h.state === 'preparing') {
       this.#body.replaceChildren(el('p', 'hw-muted', '⏳ Teacher uy ishini tayyorlayapti… (odatda 10–30 soniya)'));

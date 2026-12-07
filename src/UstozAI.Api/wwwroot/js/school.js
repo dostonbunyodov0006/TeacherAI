@@ -91,13 +91,17 @@ export function placementTest(subject) {
 /** The course map: topics of the level; done ✓, today ▶; click one to study it. */
 export async function openCoursePlan(api, onGoto) {
   const plan = await api('/api/lesson/plan').catch(() => null);
-  if (!plan?.subject) return false;
+  if (!plan) throw new Error('plan');
+  if (!plan.subject) return false;
   const dlg = document.createElement('dialog');
   dlg.className = 'subject-picker course-plan';
   const name = plan.subject === 'russian' ? 'Rus tili' : 'Ingliz tili';
-  dlg.innerHTML = `<h3>📚 ${name} · ${plan.levelName}</h3>
-    <p class="pl-note">${plan.current}/${plan.topics.length}-dars. Mavzuni bosib, o'sha darsga o'tishingiz mumkin.</p>
+  dlg.innerHTML = `<h3></h3>
+    <p class="pl-note"></p>
     <ol class="cp-list"></ol><button type="button" class="pl-skip">Yopish</button>`;
+  dlg.querySelector('.pl-note').textContent = (plan.review ? '🔁 Takrorlash bosqichi · ' : '')
+    + `${plan.current}/${plan.topics.length}-dars. Mavzuni bosib, o'sha darsga o'tishingiz mumkin.`;
+  dlg.querySelector('h3').textContent = `📚 ${name} · ${plan.levelName}`;
   const list = dlg.querySelector('.cp-list');
   plan.topics.forEach((t, k) => {
     const li = document.createElement('li');

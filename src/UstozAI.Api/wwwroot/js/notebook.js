@@ -66,8 +66,11 @@ export class NotebookPanel {
     if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = 'Rostdan?'; setTimeout(() => { delete btn.dataset.sure; btn.textContent = '🗑'; }, 3000); return; }
     const id = this.#id;
     this.#dirty = false;
-    await auth.api(`/api/notebooks/${id}`, { method: 'DELETE' });
+    clearTimeout(this.#timer);
+    try { await auth.api(`/api/notebooks/${id}`, { method: 'DELETE' }); }
+    catch { this.#status.textContent = "O'chirib bo'lmadi — qayta urinib ko'ring"; return; }
     this.#panel.hidden = true;
+    this.#panel.closest('.stage')?.classList.remove('with-notebook');   // the board must come back
     this.#id = null;
     this.onSaved();
     this.onClosed();

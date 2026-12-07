@@ -41,6 +41,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Language).HasMaxLength(16);
             e.Property(x => x.Voice).HasMaxLength(64);
             e.Property(x => x.AvatarId).HasMaxLength(64);
+            e.Property(x => x.ActiveSubject).HasMaxLength(16);
             e.Property(x => x.TimeZone).HasMaxLength(64);
             e.Property(x => x.MentorStyle).HasMaxLength(16).HasDefaultValue("strict");
         });
@@ -74,6 +75,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.ToTable("chat_messages");
             e.HasIndex(x => new { x.SessionId, x.Id });
+            e.HasIndex(x => new { x.SessionId, x.CreatedAt });        // weekly report: messages of a week
             e.Property(x => x.Role).HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.Emotion).HasMaxLength(32);
             e.Property(x => x.Meta).HasColumnType("jsonb");
@@ -119,6 +121,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Level).HasMaxLength(8);
             e.Property(x => x.Topic).HasMaxLength(200);
             e.HasIndex(x => new { x.UserId, x.CreatedAt });            // "Uy ishi" list: newest first
+            e.HasIndex(x => new { x.UserId, x.Subject, x.SubmittedAt })   // last graded homework, read every turn
+             .HasFilter("\"SubmittedAt\" IS NOT NULL");
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Session).WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.SetNull);
         });
@@ -162,6 +166,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.ToTable("media_assets");
             e.HasIndex(x => new { x.UserId, x.CreatedAt });
             e.HasIndex(x => x.MessageId);
+            e.HasIndex(x => new { x.SessionId, x.Kind, x.CreatedAt }); // latest upload of a chat (image edits), chat delete
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.ContentType).HasMaxLength(32);
             e.Property(x => x.StoragePath).HasMaxLength(200);

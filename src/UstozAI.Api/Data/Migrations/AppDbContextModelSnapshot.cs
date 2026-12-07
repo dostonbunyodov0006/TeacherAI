@@ -71,6 +71,8 @@ namespace UstozAI.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("SessionId", "CreatedAt");
+
                     b.HasIndex("SessionId", "Id");
 
                     b.ToTable("chat_messages", (string)null);
@@ -206,6 +208,9 @@ namespace UstozAI.Api.Data.Migrations
 
                     b.HasIndex("UserId", "Status", "DueDate");
 
+                    b.HasIndex("UserId", "Subject", "SubmittedAt")
+                        .HasFilter("\"SubmittedAt\" IS NOT NULL");
+
                     b.ToTable("homework_tasks", (string)null);
                 });
 
@@ -262,6 +267,8 @@ namespace UstozAI.Api.Data.Migrations
                     b.HasIndex("MessageId");
 
                     b.HasIndex("UserId", "CreatedAt");
+
+                    b.HasIndex("SessionId", "Kind", "CreatedAt");
 
                     b.ToTable("media_assets", (string)null);
                 });
@@ -649,7 +656,8 @@ namespace UstozAI.Api.Data.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("ActiveSubject")
-                        .HasColumnType("text");
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<string>("AvatarId")
                         .IsRequired()

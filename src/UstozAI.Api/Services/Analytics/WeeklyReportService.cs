@@ -38,7 +38,7 @@ public class WeeklyReportService(AppDbContext db)
         var (start, end, prevStart) = (Utc(from), Utc(today.AddDays(1)), Utc(prevFrom));
 
         var msgs = await db.Messages.AsNoTracking()
-            .Where(m => m.Session.UserId == userId && m.CreatedAt >= prevStart && m.CreatedAt < end)
+            .Where(m => m.Session.UserId == userId && m.Session.LastMessageAt >= prevStart && m.CreatedAt >= prevStart && m.CreatedAt < end)
             .OrderBy(m => m.SessionId).ThenBy(m => m.Id)
             .Select(m => new { m.SessionId, m.CreatedAt, m.Role, m.AudioMs, m.AngerLevel })
             .ToListAsync(ct);

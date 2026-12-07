@@ -16,8 +16,8 @@
   <section id="login-view" class="login" hidden>
     <form id="login-form" class="card" autocomplete="on">
       <div class="brand"><span class="dot"></span> Teacher AI</div>
-      <p class="muted">Ovozli shaxsiy ustozingiz — o'zbek, rus va ingliz tilida</p>
-      <label>Login <input name="username" autocomplete="username" required value="doston"></label>
+      <p class="muted">Ovozli til ustozingiz — ingliz va rus tili, 0 dan C2 gacha</p>
+      <label>Login <input name="username" autocomplete="username" required></label>
       <label>Parol <input name="password" type="password" autocomplete="current-password" required></label>
       <button type="submit">Kirish</button>
       <p id="login-error" class="error" role="alert"></p>
@@ -98,8 +98,8 @@
           <button type="button" role="radio" data-lang="ru-RU">RU</button>
           <button type="button" role="radio" data-lang="en-US">EN</button>
         </div>
-        <button id="course-plan" class="end-lesson plan-btn" title="Dars dasturi — barcha mavzular">📚 Dastur</button>
-        <button id="end-lesson" class="end-lesson" title="Darsni yakunlash — Teacher xulosa qiladi va uy ishi beradi">🏁 Darsni yakunlash</button>
+        <button id="course-plan" class="end-lesson plan-btn" title="Dars dasturi — barcha mavzular" aria-label="Dars dasturi">📚<span class="bar-label"> Dastur</span></button>
+        <button id="end-lesson" class="end-lesson" title="Darsni yakunlash — Teacher xulosa qiladi va uy ishi beradi" aria-label="Darsni yakunlash">🏁<span class="bar-label"> Darsni yakunlash</span></button>
         <button id="board-toggle" class="icon" aria-label="Doskani ko'rsatish" title="Doska">&#128221;</button>
         <button id="transcript-toggle" class="icon" aria-label="Yozuvlarni ko'rsatish yoki yashirish" title="Yozuvlar (Ctrl+.)">&#128172;</button>
       </div>
@@ -318,7 +318,7 @@
       <form id="text-form" class="composer">
         <button id="attach-btn" type="button" class="icon" aria-label="Rasm biriktirish" title="Rasm biriktirish (yoki Ctrl+V / sudrab tashlang)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></button>
         <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
-        <input id="text-input" placeholder="Yozing… / Напишите… / Type…" autocomplete="off" maxlength="4000">
+        <input id="text-input" aria-label="Xabar yozish" placeholder="Yozing… / Напишите… / Type…" autocomplete="off" maxlength="4000">
         <button type="submit">Yuborish</button>
       </form>
     </section>

@@ -27,10 +27,12 @@ public partial class LearningService(AppDbContext db)
         {
             if (string.IsNullOrWhiteSpace(r.CorrectForm) || string.IsNullOrWhiteSpace(r.UserSaid)) continue;
             if (!Enum.TryParse<MistakeCategory>(r.Category, true, out var cat)) cat = MistakeCategory.Grammar;
-            var key = Normalize(r.CorrectForm);
+            var key = Cut(Normalize(r.CorrectForm), 300);
             if (key.Length == 0 || key == Normalize(r.UserSaid)) continue;          // not actually a mistake
 
-            var row = await db.Mistakes.FirstOrDefaultAsync(m => m.UserId == userId && m.Category == cat && m.Key == key, ct);
+            // the same correction twice in one reply → one row (the first one is only Added, not saved yet)
+            var row = db.Mistakes.Local.FirstOrDefault(m => m.UserId == userId && m.Category == cat && m.Key == key)
+                      ?? await db.Mistakes.FirstOrDefaultAsync(m => m.UserId == userId && m.Category == cat && m.Key == key, ct);
             if (row is null)
             {
                 row = new MistakeLog { UserId = userId, Category = cat, Key = key };
@@ -59,7 +61,7 @@ public partial class LearningService(AppDbContext db)
         var quiz = new QuizAttempt
         {
             UserId = userId, SessionId = sessionId, Question = Cut(q.Question, 500),
-            ExpectedAnswer = Cut(q.ExpectedAnswer, 500), TimeLimitSeconds = Math.Clamp(q.TimeLimitSeconds, 5, 60),
+            ExpectedAnswer = Cut(q.ExpectedAnswer ?? "", 500), TimeLimitSeconds = Math.Clamp(q.TimeLimitSeconds, 5, 60),
         };
         db.Quizzes.Add(quiz);
         await db.SaveChangesAsync(ct);

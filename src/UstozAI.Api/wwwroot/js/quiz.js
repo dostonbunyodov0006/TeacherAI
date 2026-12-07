@@ -78,6 +78,7 @@ export class QuizTimer {
   }
 
   reset() {
+    clearTimeout(this.#hideTimer);              // an old result's hide timer must not cancel the next quiz
     cancelAnimationFrame(this.#raf);
     this.#quiz = null; this.#t0 = 0; this.#locked = false;
     this.#root.hidden = true;

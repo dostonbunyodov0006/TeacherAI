@@ -214,6 +214,11 @@ public class ConversationPipeline(
             AttachmentUrl = attachments.Count > 0 ? MediaStore.CanonicalUrl(attachments[0].Id) : null,
         };
         await conversations.AppendAsync(session, userMsg, ct);
+        // "Darsni yakunlash": homework for today's topic + the next lesson. Done now (not after the speech) so that
+        // interrupting Teacher's summary can't skip it; atomic and idempotent so a double click can't do it twice.
+        if (opt.Kind == "lesson_end" && subject is not null
+            && await FinishLessonAsync(sp, db, userId, session.Id, subject, today) is { } lessonHw)
+            yield return new TurnEvent("homework") { Text = lessonHw.Id.ToString() };
         if (attachments.Count > 0)
         {
             var ids = attachments.Select(a => a.Id).ToList();
@@ -362,7 +367,7 @@ public class ConversationPipeline(
                 if (board.Show) yield return new TurnEvent("board") { Board = board };
             }
             if (newQuiz is null && parser.TryTakeObject<QuizRequest>("quiz") is { Active: true } q
-                && !string.IsNullOrWhiteSpace(q.Question) && opt.Kind != "weekly_report")
+                && !string.IsNullOrWhiteSpace(q.Question) && !string.IsNullOrWhiteSpace(q.ExpectedAnswer) && opt.Kind != "weekly_report")
             {
                 newQuiz = await learning.CreateQuizAsync(userId, session.Id, q, ct);
                 yield return new TurnEvent("quiz") { Quiz = new QuizPrompt(newQuiz.Id, newQuiz.Question, newQuiz.TimeLimitSeconds) };
@@ -422,17 +427,27 @@ public class ConversationPipeline(
         if (reply is not null)
         {
             reply = reply with { AssignHomework = [] };      // homework is made by the server at the end of a lesson
-            finalAnger = await mentor.ApplyAsync(userId, session.Id, today, reply, snapshot.AngerLevel, CancellationToken.None,
-                                                 policy.AngerCap);
-            if (reply.Mistakes is { Count: > 0 } ms)
+            // A bad value from the model (too long, duplicated, out of range) must never cost the student the reply itself:
+            // the side effects are best-effort, the assistant message below is always saved.
+            var mistakesSaved = false;
+            try
             {
-                await learning.RecordMistakesAsync(userId, ms, CancellationToken.None);
-                yield return new TurnEvent("mistakes") { Mistakes = ms };
+                finalAnger = await mentor.ApplyAsync(userId, session.Id, today, reply, snapshot.AngerLevel, CancellationToken.None,
+                                                     policy.AngerCap);
+                if (reply.Mistakes is { Count: > 0 } ms0) { await learning.RecordMistakesAsync(userId, ms0, CancellationToken.None); mistakesSaved = true; }
             }
+            catch (Exception ex) when (ex is DbUpdateException or InvalidOperationException)
+            {
+                log.LogWarning(ex, "Turn side effects failed for {User}; the reply is still saved", userId);
+                db.ChangeTracker.Clear(); db.Sessions.Attach(session);
+            }
+            if (mistakesSaved && reply.Mistakes is { Count: > 0 } ms)
+                yield return new TurnEvent("mistakes") { Mistakes = ms };
         }
         if (quizCtx is not null)
         {
-            await learning.RecordQuizOutcomeAsync(quizCtx, userText, reply?.QuizResult, CancellationToken.None);
+            try { await learning.RecordQuizOutcomeAsync(quizCtx, userText, reply?.QuizResult, CancellationToken.None); }
+            catch (DbUpdateException ex) { log.LogWarning(ex, "Quiz outcome not saved for {User}", userId); db.ChangeTracker.Clear(); db.Sessions.Attach(session); }
             yield return new TurnEvent("quiz_result")
             {
                 QuizResult = new QuizGrade(true, quizCtx.Quiz.IsCorrect == true,
@@ -452,29 +467,13 @@ public class ConversationPipeline(
         };
         await conversations.AppendAsync(session, assistantMsg, CancellationToken.None);
 
-        // "Darsni yakunlash": homework for today's topic (prepared in the background) and the next lesson's topic.
-        if (opt.Kind == "lesson_end" && subject is not null)
-        {
-            lessonRow ??= new StudentProgress { UserId = userId, Subject = subject, Level = "A0" };
-            if (lessonRow.Id == default || db.Entry(lessonRow).State == EntityState.Detached) db.Progress.Add(lessonRow);
-            var level = Syllabus.IsLevel(lessonRow.Level) ? lessonRow.Level! : "A0";
-            var topic = Syllabus.Topic(subject, level, lessonRow.LessonIndex);
-            var hw = await sp.GetRequiredService<HomeworkService>()
-                .CreateForLessonAsync(userId, session.Id, subject, level, topic, today, CancellationToken.None);
-            lessonRow.LessonIndex++;
-            lessonRow.LessonsCompleted++;
-            lessonRow.Stage = Syllabus.Topic(subject, level, lessonRow.LessonIndex);
-            lessonRow.UpdatedAt = DateTimeOffset.UtcNow;
-            await db.SaveChangesAsync(CancellationToken.None);
-            yield return new TurnEvent("homework") { Text = hw.Id.ToString() };
-        }
         if (generated.Count > 0)
         {
             var gids = generated.Select(g => g.Id).ToList();
             await db.Media.Where(m => gids.Contains(m.Id))
                 .ExecuteUpdateAsync(u => u.SetProperty(m => m.MessageId, assistantMsg.Id), CancellationToken.None);
         }
-        var mood = reply?.UserMood ?? header0.UserMood;
+        var mood = (reply?.UserMood is { Length: <= 16 } um && Emotions.Moods.Contains(um) ? um : null) ?? header0.UserMood;
         await db.Messages.Where(m => m.Id == userMsg.Id)
             .ExecuteUpdateAsync(u => u.SetProperty(m => m.UserMood, mood), CancellationToken.None);
 
@@ -550,6 +549,34 @@ public class ConversationPipeline(
             log.LogError(ex, "TTS failed for chunk {Index}", index);
             return new SpeechChunk(null, "text/plain", 0, []);
         }
+    }
+
+    private static async Task<HomeworkTask?> FinishLessonAsync(IServiceProvider sp, AppDbContext db, Guid userId, Guid sessionId,
+        string subject, DateOnly today)
+    {
+        var ct = CancellationToken.None;
+        var row = await db.Progress.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId && p.Subject == subject, ct);
+        if (row is null) return null;                                   // the subject picker always creates the row
+        // a double click (or a second tab): one lesson end per minute is enough
+        var recent = DateTimeOffset.UtcNow.AddSeconds(-60);
+        if (await db.Homework.AnyAsync(h => h.UserId == userId && h.Subject == subject && h.Topic != null && h.CreatedAt > recent, ct))
+            return null;
+        var level = Syllabus.IsLevel(row.Level) ? row.Level! : "A0";
+        var topic = Syllabus.Topic(subject, level, row.LessonIndex);
+        var next = Syllabus.Topic(subject, level, row.LessonIndex + 1);
+        var stage = next.Length > 200 ? next[..200] : next;
+        // move to the next lesson only if nobody moved it meanwhile ("Dastur" jump, level change)
+        var moved = await db.Progress.Where(p => p.Id == row.Id && p.LessonIndex == row.LessonIndex && p.Level == row.Level)
+            .ExecuteUpdateAsync(u => u.SetProperty(p => p.LessonIndex, p => p.LessonIndex + 1)
+                                      .SetProperty(p => p.LessonsCompleted, p => p.LessonsCompleted + 1)
+                                      .SetProperty(p => p.Stage, stage)
+                                      .SetProperty(p => p.UpdatedAt, DateTimeOffset.UtcNow), ct);
+        if (moved == 0) return null;
+        var homework = sp.GetRequiredService<HomeworkService>();
+        var hw = await homework.CreateForLessonAsync(userId, sessionId, subject, level, topic, today, ct);
+        await db.SaveChangesAsync(ct);
+        homework.Enqueue(hw.Id);
+        return hw;
     }
 
     private static IEnumerable<string> SplitSentences(string text)

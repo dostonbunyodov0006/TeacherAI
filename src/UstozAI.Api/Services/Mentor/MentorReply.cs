@@ -83,6 +83,7 @@ public static class MentorJson
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.Never,
+        NumberHandling = JsonNumberHandling.AllowReadingFromString,      // models sometimes write "intensity":"2"
     };
 
     /// <summary>
@@ -191,7 +192,9 @@ public class StreamingReplyParser
             if (text[_scan] != '{') { _scan++; continue; }
             var end = MatchObject(text, _scan);
             if (end < 0) break;                               // object not complete yet
-            var seg = JsonSerializer.Deserialize<SpeechSegment>(text.AsSpan(_scan, end - _scan + 1), MentorJson.Options);
+            SpeechSegment? seg;
+            try { seg = JsonSerializer.Deserialize<SpeechSegment>(text.AsSpan(_scan, end - _scan + 1), MentorJson.Options); }
+            catch (JsonException) { seg = null; }                // one malformed segment (e.g. "intensity":"2") is skipped
             _scan = end + 1;
             if (seg is not null) { segs.Add(Normalize(seg)); SegmentsEmitted++; }
         }
@@ -258,7 +261,7 @@ public class StreamingReplyParser
             BodyAction? body = null;
             if (r.TryGetProperty("bodyAction", out var ba) && ba.ValueKind == JsonValueKind.Object)
             {
-                var act = ba.TryGetProperty("action", out var av) ? av.GetString() ?? "none" : "none";
+                var act = ba.TryGetProperty("action", out var av) && av.ValueKind == JsonValueKind.String ? av.GetString() ?? "none" : "none";
                 var before = ba.TryGetProperty("beforeSegment", out var bv) && bv.TryGetInt32(out var bi) ? bi : -1;
                 if (act != "none" && UstozAI.Api.Services.Pipeline.BodyActions.All.Contains(act)) body = new BodyAction(act, Math.Clamp(before, -1, 20));
             }

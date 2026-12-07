@@ -1,3 +1,4 @@
+using UstozAI.Api.Services.Learning;
 using Microsoft.EntityFrameworkCore;
 using UstozAI.Api.Auth;
 using UstozAI.Api.Data;
@@ -16,8 +17,6 @@ public record SetStyleRequest(string Style);
 
 public static class MentorEndpoints
 {
-    private static readonly HashSet<string> Levels = ["A1", "A2", "B1", "B2", "C1", "C2"];
-
     public static void MapMentor(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/mentor").RequireAuthorization();
@@ -47,13 +46,13 @@ public static class MentorEndpoints
                                                CancellationToken ct) =>
         {
             subject = subject.Trim().ToLowerInvariant();
-            if (subject.Length is 0 or > 32) return Results.BadRequest("subject");
-            if (req.Level is not null && !Levels.Contains(req.Level)) return Results.BadRequest("level must be A1..C2");
+            if (!Syllabus.IsSubject(subject)) return Results.BadRequest("subject must be english | russian");
+            if (req.Level is not null && !Syllabus.IsLevel(req.Level)) return Results.BadRequest("level must be A0..C2");
             if (req.TargetIelts is < 0 or > 9) return Results.BadRequest("targetIelts 0..9");
             var uid = http.User.UserId();
             var row = await db.Progress.FirstOrDefaultAsync(p => p.UserId == uid && p.Subject == subject, ct);
             if (row is null) { row = new StudentProgress { UserId = uid, Subject = subject }; db.Progress.Add(row); }
-            if (req.Level is not null) row.Level = req.Level;
+            if (req.Level is not null && req.Level != row.Level) { row.Level = req.Level; row.LessonIndex = 0; }   // new level → its first topic
             if (req.Stage is not null) row.Stage = req.Stage.Length > 200 ? req.Stage[..200] : req.Stage;
             if (req.TargetIelts is not null) row.TargetIelts = req.TargetIelts;
             row.UpdatedAt = DateTimeOffset.UtcNow;

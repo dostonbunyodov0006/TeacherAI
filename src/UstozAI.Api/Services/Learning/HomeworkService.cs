@@ -79,16 +79,18 @@ public class HomeworkService(AppDbContext db, IJsonCompleter llm, HomeworkQueue 
             DueDate = today.AddDays(1),
         };
         db.Homework.Add(hw);
-        await db.SaveChangesAsync(ct);
-        queue.Enqueue(hw.Id);
-        return hw;
+        await Task.CompletedTask;
+        return hw;                              // the caller saves (atomically with the lesson progress) and calls Enqueue
     }
+
+    /// <summary>Start preparing the homework content in the background (after it was saved).</summary>
+    public void Enqueue(Guid homeworkId) => queue.Enqueue(homeworkId);
 
     // ------------------------------------------------------------------------------------------- generation
     public async Task GenerateAsync(Guid id, CancellationToken ct)
     {
         var hw = await db.Homework.FirstOrDefaultAsync(h => h.Id == id, ct);
-        if (hw is null || hw.ContentJson is not null) return;
+        if (hw is null || hw.ContentJson is not null || hw.GenState != 0) return;    // duplicates in the queue are skipped
         var subject = Syllabus.IsSubject(hw.Subject) ? hw.Subject : "english";
         var level = Syllabus.IsLevel(hw.Level) ? hw.Level! : "A1";
         var topic = hw.Topic ?? hw.Title;
@@ -114,7 +116,7 @@ public class HomeworkService(AppDbContext db, IJsonCompleter llm, HomeworkQueue 
     public async Task<bool> RetryAsync(Guid userId, Guid id, CancellationToken ct)
     {
         var hw = await db.Homework.FirstOrDefaultAsync(h => h.Id == id && h.UserId == userId, ct);
-        if (hw is null || hw.SubmittedAt is not null || hw.GenState == 1) return false;
+        if (hw is null || hw.SubmittedAt is not null || hw.GenState != 2) return false;   // only a failed one; preparing → wait
         hw.GenState = 0; hw.ContentJson = null;
         await db.SaveChangesAsync(ct);
         queue.Enqueue(id);
@@ -173,11 +175,28 @@ public class HomeworkService(AppDbContext db, IJsonCompleter llm, HomeworkQueue 
         c.Writing);
 
     // ------------------------------------------------------------------------------------------- grading
+    // one grading at a time per homework: a double click / two tabs must not grade (and pay the AI) twice
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, byte> Grading = new();
+
     public async Task<HomeworkResult?> SubmitAsync(Guid userId, Guid id, HomeworkAnswers answers, CancellationToken ct)
+    {
+        if (!Grading.TryAdd(id, 0)) return null;
+        try { return await SubmitOnceAsync(userId, id, answers, ct); }
+        finally { Grading.TryRemove(id, out _); }
+    }
+
+    private async Task<HomeworkResult?> SubmitOnceAsync(Guid userId, Guid id, HomeworkAnswers answers, CancellationToken ct)
     {
         var hw = await db.Homework.FirstOrDefaultAsync(h => h.Id == id && h.UserId == userId, ct);
         if (hw?.ContentJson is null || hw.SubmittedAt is not null) return null;
         var c = JsonSerializer.Deserialize<HomeworkContent>(hw.ContentJson, Json)!;
+        // keep only as many answers as there are questions; a written answer is at most 4000 characters
+        answers = answers with
+        {
+            Reading = answers.Reading?.Take(c.Reading?.Questions.Count ?? 0).ToList(),
+            Tests = answers.Tests?.Take(c.Tests.Count).ToList(),
+            Writing = answers.Writing?.Take(c.Writing.Count).Select(w => w is { Length: > 4000 } ? w[..4000] : w).ToList(),
+        };
 
         static List<McqResult> Mcqs(List<McqItem> items, List<int?>? chosen) =>
             items.Select((q, i) =>

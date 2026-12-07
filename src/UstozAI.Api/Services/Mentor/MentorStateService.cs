@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using UstozAI.Api.Data;
+using UstozAI.Api.Services.Learning;
 
 namespace UstozAI.Api.Services.Mentor;
 
@@ -131,7 +132,8 @@ public class MentorStateService(AppDbContext db, ILogger<MentorStateService> log
         {
             if (!Guid.TryParse(u.HomeworkId, out var hid)) continue;
             var hw = await db.Homework.FirstOrDefaultAsync(h => h.Id == hid && h.UserId == userId, ct);
-            if (hw is null || hw.Status != HomeworkStatus.Pending) continue;
+            // syllabus homework (has a Topic) is graded only by a real submission — never by the model's word
+            if (hw is null || hw.Status != HomeworkStatus.Pending || hw.Topic is not null) continue;
             switch (u.Status)
             {
                 case "completed":
@@ -161,9 +163,12 @@ public class MentorStateService(AppDbContext db, ILogger<MentorStateService> log
         foreach (var p in reply.ProgressUpdates.Take(3))
         {
             var subject = Subject(p.Subject);
-            var row = await db.Progress.FirstOrDefaultAsync(x => x.UserId == userId && x.Subject == subject, ct);
+            var row = db.Progress.Local.FirstOrDefault(x => x.UserId == userId && x.Subject == subject)
+                      ?? await db.Progress.FirstOrDefaultAsync(x => x.UserId == userId && x.Subject == subject, ct);
             if (row is null) { row = new StudentProgress { UserId = userId, Subject = subject }; db.Progress.Add(row); }
-            if (!string.IsNullOrWhiteSpace(p.Level)) row.Level = Trim(p.Level, 16);
+            // the course level is chosen by the student (picker / placement test); the model may only fill it in when empty
+            var lvl = p.Level?.Trim().ToUpperInvariant();
+            if (row.Level is null && Syllabus.IsLevel(lvl)) row.Level = lvl;
             if (!string.IsNullOrWhiteSpace(p.Stage)) row.Stage = Trim(p.Stage, 200);
             if (p.IeltsEstimate is > 0 and <= 9) row.IeltsEstimate = Math.Round((decimal)p.IeltsEstimate * 2) / 2;
             if (!string.IsNullOrWhiteSpace(p.Note))
@@ -173,7 +178,7 @@ public class MentorStateService(AppDbContext db, ILogger<MentorStateService> log
 
         foreach (var t in reply.TestResults.Take(3))
         {
-            if (t.MaxScore <= 0 || t.Score < 0 || t.Score > t.MaxScore) continue;
+            if (t.MaxScore <= 0 || t.MaxScore > 9999 || t.Score < 0 || t.Score > t.MaxScore) continue;   // numeric(6,2)
             db.TestResults.Add(new StudentTestResult
             {
                 UserId = userId, Subject = Subject(t.Subject), Name = Trim(t.Name, 200),

@@ -21,7 +21,7 @@ public static class ConversationEndpoints
         var g = app.MapGroup("/api/conversations").RequireAuthorization();
 
         // Sidebar: grouped by day, newest first. Paging: ?before=yyyy-MM-dd (use NextBefore from the last page).
-        g.MapGet("/", async (DateOnly? before, HttpContext http, ConversationService svc, CancellationToken ct) =>
+        g.MapGet("/", async (string? before, HttpContext http, ConversationService svc, CancellationToken ct) =>
             await svc.ListAsync(http.User.UserId(), Tz(http), before, ct));
 
         // "Yangi chat": a fresh conversation (an empty one of today is reused).

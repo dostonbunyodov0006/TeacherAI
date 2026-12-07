@@ -135,8 +135,15 @@ public static class AuthEndpoints
         var (raw, hash, rtExpires) = tokens.CreateRefreshToken();
         if (rotated is not null)
         {
-            rotated.RevokedAt = DateTimeOffset.UtcNow;
-            rotated.ReplacedByHash = hash;
+            // Claim the old token atomically: of two parallel refreshes only one may rotate it (no forked token chains).
+            var now = DateTimeOffset.UtcNow;
+            var claimed = await db.RefreshTokens.Where(t => t.Id == rotated.Id && t.RevokedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now).SetProperty(t => t.ReplacedByHash, hash));
+            if (claimed == 0) return Results.Unauthorized();
+            db.Entry(rotated).State = EntityState.Detached;
+            // housekeeping: this user's dead tokens (expired, or revoked over 30 days ago)
+            var old = now.AddDays(-30);
+            await db.RefreshTokens.Where(t => t.UserId == user.Id && (t.ExpiresAt < now || t.RevokedAt < old)).ExecuteDeleteAsync();
         }
         db.RefreshTokens.Add(new RefreshToken { UserId = user.Id, TokenHash = hash, ExpiresAt = rtExpires });
         await db.SaveChangesAsync();

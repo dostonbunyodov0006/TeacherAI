@@ -689,3 +689,21 @@ dialog.subject-picker::backdrop { background: #04070dcc; backdrop-filter: blur(3
 .course-plan li.done .cp-t { opacity: .7; }
 .course-plan li.now button { border-color: #38bdf8; background: rgba(56,189,248,.16); }
 .course-plan li.now .cp-mark { background: #38bdf8; color: #0b1220; }
+
+/* ===== Phones: the top bar wraps instead of pushing buttons off screen ===== */
+@media (max-width: 720px) {
+  .stage-bar { flex-wrap: wrap; row-gap: 6px; }
+  .stage-bar .day-title { display: none; }
+  .stage-bar .bar-label { display: none; }
+  #app-view { grid-template-columns: minmax(0, 1fr) !important; }   /* never wider than the phone */
+  .stage, .stage-main, .avatar-col, .call-card { min-width: 0; max-width: 100%; }
+  .avatar-wrap { max-width: 100%; }
+  .stage-bar { gap: 5px; left: 8px; right: 8px; }
+  .stage-bar .end-lesson { padding: 6px 8px; }
+  .stage-bar .seg button { padding: 4px 7px; font-size: 12px; }
+  .stage-bar .icon { width: 32px; height: 32px; flex: 0 0 auto; }
+  .lesson-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .lesson-chips button { flex: 0 0 auto; }
+  .subject-picker { max-height: 92vh; overflow: auto; }
+}
+.lesson-chips button:disabled, .end-lesson:disabled { opacity: .5; cursor: default; }

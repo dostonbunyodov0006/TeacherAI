@@ -19,11 +19,17 @@ import { MicTest } from './mictest.js';
 import { HomeworkPanel } from './homework.js';
 
 const $ = (id) => document.getElementById(id);
-const STATUS = {
+const TOUCH = matchMedia('(pointer: coarse)').matches;           // phones/tablets have no Space key
+const STATUS = TOUCH ? {
+  idle: 'Gapirish uchun mikrofon tugmasini bosib turing',
+  listening: "Tinglayapman… gapingiz tugagach tugmani qo'yib yuboring",
+  thinking: "O'ylayapman…",
+  speaking: "Teacher gapiryapti — to'xtatish uchun mikrofonni bosing",
+} : {
   idle: 'Gapirish uchun <kbd>Space</kbd> tugmasini bosib turing',
-  listening: 'Tinglayapman… <kbd>Space</kbd>ni gapingiz tugagach qo\'yib yuboring',
-  thinking: 'O\'ylayapman…',
-  speaking: 'Teacher gapiryapti — to\'xtatish uchun <kbd>Space</kbd>',
+  listening: "Tinglayapman… <kbd>Space</kbd>ni gapingiz tugagach qo'yib yuboring",
+  thinking: "O'ylayapman…",
+  speaking: "Teacher gapiryapti — to'xtatish uchun <kbd>Space</kbd>",
 };
 const EMOTION_LABEL = { encouraging: 'ruhlantirish', explaining: 'tushuntirish', thinking: 'o\'ylash', laughing: 'kulish',
   angry: 'jahl', scolding: 'urishish', shocked: 'hayrat', skeptical: 'shubha',
@@ -82,16 +88,20 @@ $('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
   $('login-error').textContent = '';
-  try { enterApp(await auth.login(f.get('username'), f.get('password'))); }
+  const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
+  try { await enterApp(await auth.login(f.get('username'), f.get('password'))); }
   catch (err) { $('login-error').textContent = err.message; }
+  finally { btn.disabled = false; }
 });
 
 $('register-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
   $('register-error').textContent = '';
-  try { enterApp(await auth.register(f.get('name'), f.get('username'), f.get('password'), f.get('website') || '')); }
+  const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
+  try { await enterApp(await auth.register(f.get('name'), f.get('username'), f.get('password'), f.get('website') || '')); }
   catch (err) { $('register-error').textContent = err.message; }
+  finally { btn.disabled = false; }
 });
 $('to-register').onclick = (e) => { e.preventDefault(); $('login-form').hidden = true; $('register-form').hidden = false; $('register-form').querySelector('[name=name]').focus(); };
 $('to-login').onclick = (e) => { e.preventDefault(); $('register-form').hidden = true; $('login-form').hidden = false; };
@@ -111,7 +121,10 @@ $('gender-chips').addEventListener('click', (e) => {
   $('text-form').requestSubmit();
 });
 
+let entered = false;
 async function enterApp(user) {
+  if (entered) return;                                 // a double click must not start two avatars / two hubs
+  entered = true;
   onboardingStep = user.onboardingStep ?? 4;
   activeSubject = user.activeSubject ?? null;
   $('login-view').hidden = true;
@@ -170,7 +183,7 @@ async function enterApp(user) {
 
   sidebar = new Sidebar({
     app: $('app-view'),
-    fetchPage: (before) => auth.api(`/api/conversations${before ? `?before=${before}` : ''}`),
+    fetchPage: (before) => auth.api(`/api/conversations${before ? `?before=${encodeURIComponent(before)}` : ''}`),
     onSelect: (id) => openConversation(id),
     onRename: (id, title) => auth.api(`/api/conversations/${id}`, { method: 'PATCH', body: JSON.stringify({ title }) }),
     onDelete: async (id) => {
@@ -178,7 +191,7 @@ async function enterApp(user) {
       if (active?.id === id) await openToday();
     },
     fetchNotebooks: () => auth.api('/api/notebooks'),
-    onOpenNotebook: (id) => notebook.open(id).then(() => sidebar.setActiveNotebook(id)),
+    onOpenNotebook: (id) => { homework.close(); notebook.open(id).then(() => sidebar.setActiveNotebook(id), () => sysMsg("Bloknot ochilmadi.", 'error')); },
   });
   homework = new HomeworkPanel($('homework'));
   homework.onCount = (n) => { $('hw-badge').hidden = !n; $('hw-badge').textContent = n; $('hw-count').textContent = n; };
@@ -195,10 +208,14 @@ async function enterApp(user) {
     .configureLogging(signalR.LogLevel.Warning)
     .build();
   hub.onreconnecting(() => sysMsg('Aloqa uzildi, qayta ulanmoqda…'));
-  await hub.start();
+  hub.onreconnected(() => sysMsg('Aloqa tiklandi ✅'));
+  hub.onclose(() => { setState('idle'); sysMsg("Server bilan aloqa uzildi. Qayta ulanyapman…", 'error'); reconnectHub(); });
+  try { await hub.start(); }
+  catch { sysMsg("Serverga ulanib bo'lmadi. Qayta urinyapman…", 'error'); reconnectHub(); }
 
   bindPushToTalk({ onStart: startListening, onStop: stopListening, button: $('ptt-button') });
-  await openToday();
+  try { await openToday(); }
+  catch { sysMsg("Suhbatni ochib bo'lmadi — sahifani yangilang (F5).", 'error'); }
   loadMentor();
   fetch('/api/health').then((r) => r.json()).then((h) => {
     if (h.stt === 'none' && BrowserStt.supported) {
@@ -207,7 +224,7 @@ async function enterApp(user) {
       sysMsg("Bu brauzerda bepul nutqni tanish yo'q — Chrome yoki Edge'ni ishlating (yoki yozib yuboring).");
     }
     console.info(`Teacher AI — STT: ${h.stt} · LLM: ${h.llm} · TTS: ${h.tts}`);   // diagnostics only (not shown in UI)
-  });
+  }).catch(() => { /* diagnostics only */ });
 }
 
 // ---------------- Active conversation ----------------
@@ -397,7 +414,7 @@ $('text-form').addEventListener('submit', async (e) => {
 });
 
 function interrupt() {
-  if (activeStream) { activeStream.dispose(); activeStream = null; }
+  if (activeStream) { activeStream.dispose(); activeStream = null; setTurnBusy(false); resetInspect(); }
   if (quiz?.running && !quizAnswer) quiz.reset();          // leaving mid-quiz (new day etc.) cancels it
   player?.stop();
   mentor?.interrupt();
@@ -425,14 +442,45 @@ async function uploadsSettled() {
 
 /** Start a hub stream for the active session. args follow the session id (e.g. payload, options). */
 function runTurn(method, ...args) {
-  if (!active) return;
+  if (!active || hub?.state !== 'Connected') {
+    setState('idle');
+    sysMsg(!active ? "Suhbat hali ochilmadi — bir soniyadan keyin qayta urinib ko'ring." : "Server bilan aloqa yo'q — qayta ulanyapman…", 'error');
+    return;
+  }
   const turnSession = active.id;       // pin: messages go to the session selected when Space was released
   assistantBubble = null;
+  setTurnBusy(true);
   activeStream = hub.stream(method, turnSession, ...args).subscribe({
     next: (ev) => { if (active?.id === turnSession) onEvent(ev); },
-    error: (err) => { activeStream = null; sysMsg(err.message || 'Xatolik'); setState('idle'); },
-    complete: () => { activeStream = null; if (!player.busy) { setState('idle'); maybeStartQuiz(); } },
+    error: (err) => {
+      activeStream = null; setTurnBusy(false); resetInspect();
+      console.warn('turn failed', err);
+      sysMsg("Javob olib bo'lmadi — aloqani tekshirib, qayta urinib ko'ring.", 'error'); setState('idle');
+    },
+    complete: () => { activeStream = null; setTurnBusy(false); if (!player.busy) { setState('idle'); maybeStartQuiz(); } },
   });
+}
+
+/** While a turn runs, "Darsni yakunlash" and the lesson buttons wait (no double lesson ends, no lost answers). */
+function setTurnBusy(on) {
+  $('end-lesson').disabled = on;
+  document.querySelectorAll('#lesson-chips button').forEach((b) => { b.disabled = on; });
+}
+function resetInspect() {
+  avatar?.inspect(false);
+  $('avatar-wrap').dataset.inspecting = 'false';
+}
+/** The automatic reconnect gave up (server restarted, network down): keep trying, calmly. */
+let reconnecting = false;
+async function reconnectHub() {
+  if (reconnecting) return;
+  reconnecting = true;
+  for (let wait = 2000; hub.state !== 'Connected'; wait = Math.min(wait * 2, 30000)) {
+    await new Promise((r) => setTimeout(r, wait));
+    try { if (hub.state === 'Disconnected') await hub.start(); } catch { /* try again */ }
+  }
+  reconnecting = false;
+  sysMsg('Aloqa tiklandi ✅');
 }
 
 function onEvent(ev) {
@@ -511,11 +559,11 @@ function onEvent(ev) {
       renderHeader();
       if (ev.rageLevel != null) mentor.setRage(ev.rageLevel);
       if (ev.latencyMs) console.info(`[Ustoz] first audio after ${ev.latencyMs} ms (server)`);
-      sidebar.refresh().then(() => sidebar.setActive(active.id));
+      sidebar.refresh().then(() => sidebar.setActive(active.id)).catch(() => {});
       loadMentor();
       showGenderChips(ev.onboarding);
       break;
-    case 'error': sysMsg(ev.text, 'error'); setState('idle'); break;
+    case 'error': sysMsg(ev.text, 'error'); resetInspect(); setState('idle'); break;
   }
 }
 
@@ -583,10 +631,12 @@ function openSubjectPicker() {
 $('course-plan').onclick = async () => {
   sidebar.closeMobile?.();
   if (!activeSubject) { openSubjectPicker(); return; }
-  await openCoursePlan(auth.api, (r) => {
-    sysMsg(`📚 ${r.lesson}/${r.total}-dars: ${r.topic}`);
-    sendChip(`Teacher, ${r.lesson}-darsni boshlaymiz: ${r.topic}.`);
-  });
+  try {
+    await openCoursePlan(auth.api, (r) => {
+      sysMsg(`📚 ${r.lesson}/${r.total}-dars: ${r.topic}`);
+      sendChip(`Teacher, ${r.lesson}-darsni boshlaymiz: ${r.topic}.`);
+    });
+  } catch { sysMsg("Dasturni yuklab bo'lmadi — internetni tekshiring.", 'error'); }
 };
 // Quick lesson moves under the stage.
 function sendChip(text) {
@@ -635,16 +685,8 @@ $('style-select').onchange = async (e) => {
   applyStyle(style);
   await auth.api('/api/mentor/style', { method: 'PUT', body: JSON.stringify({ style }) }).catch(() => {});
 };
-const LEVEL_LINE = {
-  A1: "A1 — boshlang'ich daraja. Sekin va juda sodda gapiraman, har so'zni tarjima qilaman.",
-  A2: "A2 daraja. Oddiy gaplar bilan, tarjimasi bilan o'rganamiz.",
-  B1: "B1 — o'rta daraja. Endi ko'proq inglizcha gapiramiz.",
-  B2: "B2 daraja. Erkin suhbat, murakkab grammatika — asosan inglizcha.",
-  C1: "C1 — ilg'or daraja. Idiomalar va nozik ma'nolar, faqat inglizcha.",
-  C2: "C2 — eng yuqori daraja. Ona tili darajasida, tez sur'atda gaplashamiz.",
-};
 /** Browser-voice speed by level: A1 slow and clear … C2 natural fast. */
-const LEVEL_RATE = { A1: 0.82, A2: 0.9, B1: 1, B2: 1.05, C1: 1.1, C2: 1.15 };
+const LEVEL_RATE = { A0: 0.75, A1: 0.82, A2: 0.9, B1: 1, B2: 1.05, C1: 1.1, C2: 1.15 };
 
 // ---------------- Pop-quiz ----------------
 function maybeStartQuiz() {
@@ -690,22 +732,21 @@ $('lang-seg').addEventListener('click', (e) => {
 
 // ---------------- Welcome / onboarding (empty conversation) ----------------
 const SUGGESTIONS = [
-  'Teacher, choy iching ☕',
-  'Present Perfect ni oddiy misollar bilan tushuntiring',
-  'Как подготовиться к IELTS за 3 месяца?',
-  'Help me make a study plan for this week',
-  "Men IELTS 8.0 ni bemalol olaman, a? 😏",
+  'Bugungi darsni boshlaymiz!',
+  "'Mening ismim …' inglizcha qanday aytiladi?",
+  'Present Simple ni oddiy misollar bilan tushuntiring',
+  "Ruscha salomlashishni o'rgating",
+  "Menga 5 ta yangi so'z o'rgating",
 ];
 function renderWelcome() {
   if ($('messages').querySelector('.msg')) return;
   const w = document.createElement('div');
   w.className = 'welcome';
   const meeting = onboardingStep < 4;
+  const hold = TOUCH ? 'Mikrofonni bosib turib' : '<kbd>Space</kbd> ni bosib turib';
   w.innerHTML = meeting
-    ? '<h4>Salom! 👋 Men — Teacher.</h4><p>Keling, avval tanishib olaylik — sizdan bir-ikki narsani so\'rayman. '
-      + '<kbd>Space</kbd> ni bosib turib <b>"Salom"</b> deng yoki pastdagi tugmani bosing.</p>'
-    : '<h4>Salom! 👋 Men — Teacher.</h4><p>O\'zbek, rus yoki ingliz tilida gapiring — o\'sha tilda javob beraman. '
-      + '<kbd>Space</kbd> ni bosib turib gapiring yoki pastda yozing. Misol uchun:</p>';
+    ? `<h4>Salom! 👋 Men — Teacher.</h4><p>Keling, avval tanishib olaylik — sizdan bir-ikki narsani so'rayman. ${hold} <b>"Salom"</b> deng yoki pastdagi tugmani bosing.</p>`
+    : `<h4>Salom! 👋 Men — Teacher, ingliz va rus tili ustozingiz.</h4><p>${hold} gapiring, pastda yozing yoki dars tugmalaridan foydalaning. Misol uchun:</p>`;
   const row = document.createElement('div');
   row.className = 'suggest';
   for (const text of meeting ? ['Salom, Teacher!'] : SUGGESTIONS) {
@@ -719,21 +760,28 @@ function renderWelcome() {
   $('messages').append(w);
 }
 
-$('new-session').onclick = () => { sidebar.closeMobile(); openNewChat(); };
+$('new-session').onclick = () => { sidebar.closeMobile(); openNewChat().catch(() => sysMsg("Yangi chat ochilmadi — internetni tekshiring.", 'error')); };
 let micTest = null;
 $('mic-test').onclick = () => { sidebar.closeMobile(); interrupt(); (micTest ??= new MicTest({ getLang: () => sttLang() })).open(); };
 $('new-notebook').onclick = async () => {
   sidebar.closeMobile();
-  const n = await notebook.create();
-  await sidebar.refreshNotebooks();
-  sidebar.setActiveNotebook(n.id);
+  homework.close();                                  // one side panel at a time — the notebook must be visible
+  try {
+    const n = await notebook.create();
+    await sidebar.refreshNotebooks();
+    sidebar.setActiveNotebook(n.id);
+  } catch { sysMsg("Bloknot yaratilmadi — qayta urinib ko'ring.", 'error'); }
 };
-$('logout').onclick = async () => { interrupt(); await hub?.stop(); await auth.logout(); location.reload(); };
+$('logout').onclick = async () => {
+  interrupt();
+  try { await hub?.stop(); await auth.logout(); } catch { /* leave anyway */ } finally { location.reload(); }
+};
 $('lang-select').onchange = async (e) => {
   language = e.target.value;
   const voices = { 'uz-UZ': 'uz-UZ-SardorNeural', 'ru-RU': 'ru-RU-DmitryNeural', 'en-US': 'en-US-AndrewNeural' };
-  await auth.api('/api/preferences', { method: 'PUT',
-    body: JSON.stringify({ language, voice: voices[language], avatarId: 'ustoz-classic', speechRate: 1 }) });
+  const ok = await auth.api('/api/preferences', { method: 'PUT',
+    body: JSON.stringify({ language, voice: voices[language], avatarId: 'ustoz-classic', speechRate: 1 }) }).then(() => true, () => false);
+  if (!ok) { sysMsg("Tilni saqlab bo'lmadi.", 'error'); return; }
   if (active && !active.messageCount) active.language = language;   // only empty threads switch language
 };
 

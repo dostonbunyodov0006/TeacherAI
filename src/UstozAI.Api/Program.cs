@@ -190,7 +190,13 @@ app.Use(async (ctx, next) =>
     ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
     ctx.Response.Headers["Referrer-Policy"] = "no-referrer";
     ctx.Response.Headers["Permissions-Policy"] = "microphone=(self), camera=()";
-    await next();
+    try { await next(); }
+    // Two requests raced to create the same row (double click, two tabs): the first one won — a clear 409, not a 500.
+    catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: "23505" } && !ctx.Response.HasStarted)
+    {
+        ctx.Response.StatusCode = StatusCodes.Status409Conflict;
+        await ctx.Response.WriteAsJsonAsync(new { error = "conflict", message = "Bir vaqtda ikki so'rov keldi — qayta urinib ko'ring." });
+    }
 });
 app.UseDefaultFiles();
 app.UseStaticFiles();

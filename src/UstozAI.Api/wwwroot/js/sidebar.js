@@ -153,13 +153,18 @@ export class Sidebar {
       const input = document.createElement('input');
       input.className = 'conv-rename'; input.value = it.title || ''; input.maxLength = 200;
       titleBtn.replaceWith(input); input.focus(); input.select();
+      let done = false;
       const finish = async (save) => {
-        if (save && input.value.trim() && input.value.trim() !== it.title) {
-          await this.#opts.onRename(it.id, input.value.trim());
-          it.title = input.value.trim();
-        }
+        if (done) return;                       // Escape removes the input → its blur must not save anyway
+        done = true;
+        input.onblur = null;
+        const text = input.value.trim();
         titleBtn.textContent = it.title || 'Yangi suhbat';
         input.replaceWith(titleBtn);
+        if (save && text && text !== it.title) {
+          try { await this.#opts.onRename(it.id, text); it.title = text; titleBtn.textContent = text; }
+          catch { /* keep the old title */ }
+        }
       };
       input.onkeydown = (e) => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); e.stopPropagation(); };
       input.onblur = () => finish(true);
@@ -167,7 +172,7 @@ export class Sidebar {
     del.onclick = async () => {
       if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'Rostdan o\'chirilsinmi?'; return; }   // 2-step, no dialog
       m.remove();
-      await this.#opts.onDelete(it.id);
+      try { await this.#opts.onDelete(it.id); } catch { return; }
       this.#items = this.#items.filter((x) => x.id !== it.id);
       this.#render();
     };

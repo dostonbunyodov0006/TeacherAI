@@ -32,7 +32,7 @@ const STT_ERR = {
 };
 
 export class MicTest {
-  #dlg; #steps = {}; #report = []; #stream = null; #ctx = null; #rec = null; #raf = 0; #running = false;
+  #dlg; #steps = {}; #report = []; #stream = null; #ctx = null; #rec = null; #raf = 0; #running = false; #measureDone = null;
   /** @param {{ getLang: () => string, onClose?: () => void }} o */
   constructor(o) {
     this.o = o;
@@ -171,7 +171,9 @@ export class MicTest {
     let peak = 0;
     const t0 = performance.now();
     return new Promise((resolve) => {
+      this.#measureDone = resolve;                         // closing the dialog mid-test resolves it (no stuck "tekshirilmoqda")
       const tick = () => {
+        if (!this.#ctx) { resolve(peak); return; }
         an.getFloatTimeDomainData(buf);
         let s = 0; for (const x of buf) s += x * x;
         const rms = Math.min(1, Math.sqrt(s / buf.length) * 4);
@@ -206,6 +208,7 @@ export class MicTest {
 
   #cleanup() {
     cancelAnimationFrame(this.#raf);
+    this.#measureDone?.(0); this.#measureDone = null;
     try { this.#rec?.abort(); } catch { /* */ }
     this.#rec = null;
     this.#stream?.getTracks().forEach((t) => t.stop());   // release the mic (the red dot in the tab goes away)
