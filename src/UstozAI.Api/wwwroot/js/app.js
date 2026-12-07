@@ -590,6 +590,27 @@ async function loadMentor() {
   player.levelRate = LEVEL_RATE[en?.level] ?? 1;
   $('style-select').value = p.style;
   applyStyle(p.style, false);
+  renderWhiteboard();
+}
+
+/** The little whiteboard on Teacher's wall follows the language being learned (and shows today's topic). */
+const WHITEBOARD = {
+  english: ['Hello!', 'How are you?', 'I am · Men', 'you are · Sen'],
+  russian: ['Привет!', 'Как дела?', 'Я · Men', 'ты · Sen'],
+  none: ['Hello!', 'Привет!', 'I am · Я · Men', 'you are · ты'],
+};
+async function renderWhiteboard() {
+  const lines = WHITEBOARD[activeSubject] ?? WHITEBOARD.none;
+  lines.forEach((t, i) => { const el = document.getElementById(`wb-${i + 1}`); if (el) el.textContent = t; });
+  const topicEl = document.getElementById('wb-topic');
+  if (!topicEl) return;
+  topicEl.textContent = '';
+  if (!activeSubject) return;
+  const plan = await auth.api('/api/lesson/plan').catch(() => null);
+  if (plan?.subject !== activeSubject) return;                // a newer switch already won
+  const topic = plan?.topics?.[(plan.current ?? 1) - 1] ?? '';
+  const short = topic.split(/[(:—–]/)[0].trim();          // "Present Simple (I work / he works)" → "Present Simple"
+  topicEl.textContent = short.length > 22 ? short.slice(0, 21) + '…' : short;
 }
 $('hw-toggle').onclick = () => { sidebar.closeMobile?.(); homework.open(); };
 $('homework-open').onclick = () => { sidebar.closeMobile(); homework.open(); };
