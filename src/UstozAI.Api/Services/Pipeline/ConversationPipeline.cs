@@ -181,7 +181,10 @@ public class ConversationPipeline(
             ? await learning.OpenForAnswerAsync(userId, session.Id, opt.QuizId, opt.AnswerDelayMs, opt.Kind == "quiz_timeout", ct)
             : null;
         var brief = new StringBuilder(MentorStateService.RenderBrief(snapshot, today));
-        brief.Append(LearningService.RenderMistakes(await learning.TopMistakesAsync(userId, 8, ct)));
+        var lessonSubject = Syllabus.IsSubject(pref.ActiveSubject) ? pref.ActiveSubject! : null;
+        var topMistakes = await learning.TopMistakesAsync(userId, 24, ct);
+        brief.Append(LearningService.RenderMistakes(topMistakes      // only this course's language (no English mistakes in Russian)
+            .Where(m => lessonSubject is null || HomeworkService.BelongsTo(m.CorrectForm, lessonSubject)).Take(8).ToList()));
         brief.Append(LearningService.RenderQuiz(quizCtx));
         brief.Append(RenderPronunciation(words));
         if (attachments.Count > 0)
@@ -229,6 +232,7 @@ public class ConversationPipeline(
 
         // Reply source: Claude, or — for a cut-off utterance — the instant scripted snap (same JSON contract).
         IAsyncEnumerable<string> replySource;
+        Func<IAsyncEnumerable<string>>? retryLlm = null;          // one more try when the model's answer was unusable
         // Body commands / "Teacher!" calls answer instantly (scripted), like cut-offs — the body moves immediately.
         var command = cutoff is null && opt.Kind is "normal" or "browser_stt" ? CommandRouter.Match(userText) : null;
         // First lessons: Teacher gets to know the student (age → boy/girl → city) before teaching. Body commands still work.
@@ -279,6 +283,7 @@ public class ConversationPipeline(
             var llmContext = new LlmContext(session.Language, session.SessionDate, today, brief.ToString(), snapshot.Style,
                 Minor: student.Age is < 16);
             replySource = llm.StreamReplyAsync(history, llmContext, ct);
+            retryLlm = () => llm.StreamReplyAsync(history, llmContext, ct);
         }
 
         // 3) Structured LLM stream → segments → TTS/FX (pipelined, emitted in order) + live board/quiz
@@ -341,46 +346,57 @@ public class ConversationPipeline(
             return new TurnEvent("speech") { Index = x.index, Text = x.text, Segment = x.seg, Speech = x.chunk };
         }
 
-        await foreach (var delta in replySource)
+        for (var attempt = 0; ; attempt++)
         {
-            var (header, newSegs) = parser.Push(delta);
-            if (header is not null) yield return new TurnEvent("mentor") { Mentor = header };
-            foreach (var s in newSegs) EnqueueSegment(s);
+            await foreach (var delta in replySource)
+            {
+                var (header, newSegs) = parser.Push(delta);
+                if (header is not null) yield return new TurnEvent("mentor") { Mentor = header };
+                foreach (var s in newSegs) EnqueueSegment(s);
 
-            // Safety verdict arrives before imageRequest: a flagged turn never reaches the image API.
-            verdict ??= parser.TryTakeObject<SafetyVerdict>("safety");
-            if (imageJob is null && verdict is { Category: "none" } && parser.TryTakeObject<ImageRequest>("imageRequest") is
-                { Action: "edit" or "generate" } ir && !string.IsNullOrWhiteSpace(ir.Prompt))
-            {
-                imageReq = ir;
-                var src = ir.Action == "edit" ? await ResolveSourceAsync(db, attachments, session.Id, ir.SourceImageIndex, ct) : null;
-                imageSourceId = src?.Id;
-                var bytes = src is null ? null : await media.ReadAsync(src, ct);
-                imageJob = RunImageJobAsync(new ImageJob(src is null ? "generate" : "edit", ir.Prompt, Math.Clamp(ir.Count, 1, 4),
-                                                         bytes, src?.ContentType), ct);
-                yield return new TurnEvent("image_pending") { Index = Math.Clamp(ir.Count, 1, 4), Text = ir.Prompt };
-            }
+                // Safety verdict arrives before imageRequest: a flagged turn never reaches the image API.
+                verdict ??= parser.TryTakeObject<SafetyVerdict>("safety");
+                if (imageJob is null && verdict is { Category: "none" } && parser.TryTakeObject<ImageRequest>("imageRequest") is
+                    { Action: "edit" or "generate" } ir && !string.IsNullOrWhiteSpace(ir.Prompt))
+                {
+                    imageReq = ir;
+                    var src = ir.Action == "edit" ? await ResolveSourceAsync(db, attachments, session.Id, ir.SourceImageIndex, ct) : null;
+                    imageSourceId = src?.Id;
+                    var bytes = src is null ? null : await media.ReadAsync(src, ct);
+                    imageJob = RunImageJobAsync(new ImageJob(src is null ? "generate" : "edit", ir.Prompt, Math.Clamp(ir.Count, 1, 4),
+                                                             bytes, src?.ContentType), ct);
+                    yield return new TurnEvent("image_pending") { Index = Math.Clamp(ir.Count, 1, 4), Text = ir.Prompt };
+                }
 
-            // Board appears while the voice is still playing (it streams right after the segments).
-            if (board is null && parser.TryTakeObject<BoardContent>("boardContent") is { } b)
-            {
-                board = Sanitize(b);
-                if (board.Show) yield return new TurnEvent("board") { Board = board };
-            }
-            if (newQuiz is null && parser.TryTakeObject<QuizRequest>("quiz") is { Active: true } q
-                && !string.IsNullOrWhiteSpace(q.Question) && !string.IsNullOrWhiteSpace(q.ExpectedAnswer) && opt.Kind != "weekly_report")
-            {
-                newQuiz = await learning.CreateQuizAsync(userId, session.Id, q, ct);
-                yield return new TurnEvent("quiz") { Quiz = new QuizPrompt(newQuiz.Id, newQuiz.Question, newQuiz.TimeLimitSeconds) };
-            }
+                // Board appears while the voice is still playing (it streams right after the segments).
+                if (board is null && parser.TryTakeObject<BoardContent>("boardContent") is { } b)
+                {
+                    board = Sanitize(b);
+                    if (board.Show) yield return new TurnEvent("board") { Board = board };
+                }
+                if (newQuiz is null && parser.TryTakeObject<QuizRequest>("quiz") is { Active: true } q
+                    && !string.IsNullOrWhiteSpace(q.Question) && !string.IsNullOrWhiteSpace(q.ExpectedAnswer) && opt.Kind != "weekly_report")
+                {
+                    newQuiz = await learning.CreateQuizAsync(userId, session.Id, q, ct);
+                    yield return new TurnEvent("quiz") { Quiz = new QuizPrompt(newQuiz.Id, newQuiz.Question, newQuiz.TimeLimitSeconds) };
+                }
 
-            while (pending.TryPeek(out var head) && head.task.IsCompleted)
-            {
-                pending.Dequeue();
-                yield return Emit((head.index, head.text, head.seg, await SafeChunk(head.task, head.index)));
+                while (pending.TryPeek(out var head) && head.task.IsCompleted)
+                {
+                    pending.Dequeue();
+                    yield return Emit((head.index, head.text, head.seg, await SafeChunk(head.task, head.index)));
+                }
             }
+            // nothing usable came back (broken JSON, empty answer): ask once more instead of "I lost my thought"
+            if (attempt == 0 && retryLlm is not null && segments.Count == 0 && parser.Header is null && !ct.IsCancellationRequested)
+            {
+                log.LogWarning("Unusable mentor reply, retrying once: {Raw}", Truncate(parser.Raw, 200));
+                parser = new StreamingReplyParser();
+                replySource = retryLlm();
+                continue;
+            }
+            break;
         }
-
         var reply = parser.Finish();
         if (reply is null && segments.Count == 0)
         {
@@ -552,14 +568,14 @@ public class ConversationPipeline(
         }
     }
 
-    /// <summary>The latest lesson homework that is ready (or being prepared) but not handed in. Homework created in the
-    /// last minute doesn't count — that is the lesson that is ending right now (double click, its own summary).</summary>
-    private static Task<HomeworkTask?> OpenLessonHomeworkAsync(AppDbContext db, Guid userId, string subject, CancellationToken ct)
+    /// <summary>The latest lesson homework that is ready (or being prepared) but not handed in — it comes before any new
+    /// topic. Failed or stuck generations don't block the student.</summary>
+    private static async Task<HomeworkTask?> OpenLessonHomeworkAsync(AppDbContext db, Guid userId, string subject, CancellationToken ct)
     {
-        var fresh = DateTimeOffset.UtcNow.AddSeconds(-60);
-        return db.Homework.AsNoTracking()
+        var stuckBefore = DateTimeOffset.UtcNow.AddMinutes(-10);
+        return await db.Homework.AsNoTracking()
             .Where(h => h.UserId == userId && h.Subject == subject && h.Topic != null && h.SubmittedAt == null
-                        && h.Status == HomeworkStatus.Pending && h.GenState != 2 && h.CreatedAt <= fresh)
+                        && h.Status == HomeworkStatus.Pending && h.GenState != 2 && !(h.GenState == 0 && h.CreatedAt < stuckBefore))
             .OrderByDescending(h => h.CreatedAt).FirstOrDefaultAsync(ct);
     }
 

@@ -30,7 +30,7 @@ public class MentorStateService(AppDbContext db, ILogger<MentorStateService> log
                         .FirstOrDefaultAsync(ct) ?? "strict";
         var progress = await db.Progress.AsNoTracking().Where(p => p.UserId == userId).OrderBy(p => p.Subject).ToListAsync(ct);
         var pending = await db.Homework.AsNoTracking()
-            .Where(h => h.UserId == userId && h.Status == HomeworkStatus.Pending)
+            .Where(h => h.UserId == userId && h.Status == HomeworkStatus.Pending && h.GenState != 2)   // a failed generation isn't the student's debt
             .OrderBy(h => h.DueDate).Take(10)
             .Select(h => new HomeworkBrief(h.Id, h.Title, h.Subject, h.DueDate, h.MissedCheckins, h.DueDate < today))
             .ToListAsync(ct);

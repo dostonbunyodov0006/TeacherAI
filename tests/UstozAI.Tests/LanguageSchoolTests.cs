@@ -92,6 +92,23 @@ public class LanguageSchoolTests
         [.. Enumerable.Range(0, 6).Select(i => new McqItem($"Q{i}", ["a", "b", "c", "d"], i % 4, "why"))],
         [new WritingItem("Write 3 sentences about your day.", "Use Present Simple")]);
 
+    [Theory]
+    [InlineData("Меня зовут Анна", "russian", true)]
+    [InlineData("I agree", "russian", false)]
+    [InlineData("I agree", "english", true)]
+    [InlineData("Здравствуйте", "english", false)]
+    [InlineData("123", "english", false)]
+    public void Mistakes_stay_in_their_own_language(string correct, string subject, bool expected) =>
+        Assert.Equal(expected, HomeworkService.BelongsTo(correct, subject));
+
+    [Fact]
+    public void Homework_with_two_identical_options_is_dropped()
+    {
+        var good = Sample().Tests;                                         // 6 fine questions
+        var c = Sample() with { Tests = [.. good, new McqItem("Q", ["А", "а", "Б", "В"], 0, null)] };
+        Assert.Equal(good.Count, HomeworkService.Validate(c).Tests.Count);
+    }
+
     [Fact]
     public void Homework_cannot_be_handed_in_half_done()
     {

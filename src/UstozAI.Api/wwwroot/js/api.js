@@ -80,6 +80,12 @@ export async function authFetch(path, init = {}) {
 export async function api(path, opts = {}) {
   const r = await authFetch(path, { ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
   if (r.status === 401) throw new Error('unauthorized');
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  if (!r.ok) {
+    const err = new Error(`HTTP ${r.status}`);
+    err.status = r.status;
+    const raw = await r.text().catch(() => '');                // ProblemDetails {detail} or a plain JSON string
+    try { const j = JSON.parse(raw); err.detail = typeof j === 'string' ? j : j?.detail ?? null; } catch { err.detail = null; }
+    throw err;
+  }
   return r.status === 204 ? null : r.json();
 }

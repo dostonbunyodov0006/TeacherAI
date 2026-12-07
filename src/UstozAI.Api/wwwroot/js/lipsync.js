@@ -44,6 +44,7 @@ export class SpeechPlayer {
 
   /** Wait for a body action (e.g. the tea sip) before the next queued chunk plays. Times out after 8 s. */
   enqueueBarrier(promise) {
+    this.#stopped = false;                       // a new turn starts after interrupt() — the barrier must not be dropped
     this.#queue.push({ barrier: Promise.race([promise, new Promise((r) => setTimeout(r, 15000))]) });
     if (!this.#playing) this.#next();
   }
@@ -113,7 +114,8 @@ export class SpeechPlayer {
     const isText = (it) => it && !it.barrier && !it.speech?.audioBase64 && !it.speech?.audioMime?.startsWith('sfx/');
     if (isText(item)) {
       while (isText(this.#queue[0]) && this.#queue[0].lang === item.lang
-             && (this.#queue[0].segment?.emotion ?? '') === (item.segment?.emotion ?? '') && item.text.length < 400) {
+             && (this.#queue[0].segment?.emotion ?? '') === (item.segment?.emotion ?? '')
+             && item.text.length + this.#queue[0].text.length < 220) {   // Chrome's online voices cut off after ~15 s
         const nx = this.#queue.shift();
         item.text = `${item.text.trim()} ${nx.text.trim()}`;
       }
@@ -199,7 +201,9 @@ export class SpeechPlayer {
   #notes = new Set();
 
   async #playBrowserVoice(shownText, lang, s, emotion) {
+    const gen = this.#gen;
     await loadVoices();
+    if (gen !== this.#gen) return;                            // interrupted while the voices were loading
     const plan = planSpeech(shownText, lang);
     if (plan.note && !this.#notes.has(plan.note)) { this.#notes.add(plan.note); this.onVoiceNote(plan.note, plan.voice?.name); }
     const text = plan.text;                                   // what the voice reads (may be Cyrillic for uz)
@@ -265,8 +269,9 @@ export class SpeechPlayer {
       }
       const u = new SpeechSynthesisUtterance(text);
       const pr = BROWSER_PROSODY[emotion] || { rate: 1, pitch: 1 };
-      const rate = pr.rate * this.levelRate;
-      u.voice = voice; u.lang = voice.lang; u.rate = rate; u.pitch = pr.pitch;
+      // emotions colour the voice only a little: big pitch/rate swings make browser voices sound robotic or squeaky
+      const rate = Math.min(1.1, Math.max(0.72, (1 + (pr.rate - 1) * 0.5) * this.levelRate));
+      u.voice = voice; u.lang = voice.lang; u.rate = rate; u.pitch = Math.min(1.06, Math.max(0.96, 1 + (pr.pitch - 1) * 0.4));
       msPerChar = 68 / rate;
       waitForVoice = voice.localService === false;
       u.onboundary = (ev) => {

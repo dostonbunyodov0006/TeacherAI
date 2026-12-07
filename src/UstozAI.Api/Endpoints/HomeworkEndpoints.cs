@@ -17,7 +17,7 @@ public static class HomeworkEndpoints
 {
     /// <summary>preparing | ready | failed | done</summary>
     private static string State(HomeworkTask h) =>
-        h.SubmittedAt is not null ? "done" : h.GenState == 1 ? "ready" : h.GenState == 2 ? "failed" : "preparing";
+        h.SubmittedAt is not null ? "done" : h.GenState == 1 ? "ready" : h.GenState == 2 || HomeworkService.Stuck(h) ? "failed" : "preparing";
 
     public static void MapHomework(this IEndpointRouteBuilder app)
     {

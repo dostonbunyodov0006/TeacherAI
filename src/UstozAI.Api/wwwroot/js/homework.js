@@ -28,7 +28,7 @@ export class HomeworkPanel {
   }
 
   close() {
-    clearTimeout(this.#poll);
+    // the badge poll keeps running: homework still being prepared must light up the badge when it's ready
     this.#panel.hidden = true;
     this.#panel.closest('.stage')?.classList.remove('with-homework');
     this.#openId = null;
@@ -185,7 +185,7 @@ export class HomeworkPanel {
         writing: c.writing.map((_, i) => form.querySelector(`[name="w-${i}"]`).value),
       });
       // same rule as the server: at least 3 words and 10 letters — "-", "bilmayman" or one word isn't an answer
-      const written = (t) => (t.match(/\p{L}+/gu) || []).length >= 3 && (t.match(/\p{L}/gu) || []).length >= 10;
+      const written = (t) => t.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length >= 3 && (t.match(/\p{L}/gu) || []).length >= 10;
       const check = (mark = false) => {
         const b = body();
         const total = b.reading.length + b.tests.length;
@@ -218,7 +218,13 @@ export class HomeworkPanel {
           this.refreshCount();
           this.openItem(h.id);
           this.#panel.querySelector('.hw-body').scrollTop = 0;
-        } catch { submit.disabled = false; submit.textContent = '📤 Topshirish'; check(true); }
+        } catch (err) {
+          if (err.status === 409) { this.refreshCount(); this.openItem(h.id); return; }   // already handed in (another tab)
+          submit.disabled = false; submit.textContent = '📤 Topshirish';
+          check(true);
+          note.textContent = err.status === 400 && err.detail ? `⚠️ ${err.detail}`
+            : "⚠️ Topshirib bo'lmadi — internet yoki server bilan muammo. Javoblaringiz saqlanib turibdi, qayta bosing.";
+        }
       };
     }
     this.#body.replaceChildren(form);

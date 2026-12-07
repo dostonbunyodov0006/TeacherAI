@@ -5,7 +5,7 @@ const R = 44, C = 2 * Math.PI * R;
 
 export class QuizTimer {
   #root; #ring; #num; #q; #hint;
-  #quiz = null; #t0 = 0; #raf = 0; #onExpire = null; #locked = false; #hideTimer = 0;
+  #quiz = null; #t0 = 0; #raf = 0; #onExpire = null; #locked = false; #hideTimer = 0; #frame = null;
 
   constructor(root) {
     this.#root = root;
@@ -52,7 +52,18 @@ export class QuizTimer {
       if (left <= 0) { const cb = this.#onExpire; this.#root.dataset.state = 'expired'; this.#num.textContent = '0'; cb?.(this.#quiz); return; }
       this.#raf = requestAnimationFrame(frame);
     };
+    this.#frame = frame;
     this.#raf = requestAnimationFrame(frame);
+  }
+
+  /** The press wasn't a real answer (a tap / silence): the clock keeps running from where it was. */
+  unlock() {
+    if (!this.#quiz || !this.#locked) return;
+    this.#locked = false;
+    if (!this.#t0 || !this.#frame) return;                    // countdown hadn't started yet
+    this.#root.dataset.state = 'running';
+    this.#hint.innerHTML = 'Javob uchun <kbd>Space</kbd> ni bosib turing';
+    this.#raf = requestAnimationFrame(this.#frame);
   }
 
   /** Student started answering → freeze the clock. Returns { quizId, answerDelayMs } for the turn. */
@@ -80,7 +91,7 @@ export class QuizTimer {
   reset() {
     clearTimeout(this.#hideTimer);              // an old result's hide timer must not cancel the next quiz
     cancelAnimationFrame(this.#raf);
-    this.#quiz = null; this.#t0 = 0; this.#locked = false;
+    this.#quiz = null; this.#t0 = 0; this.#locked = false; this.#frame = null;
     this.#root.hidden = true;
     this.#root.dataset.state = '';
   }

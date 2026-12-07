@@ -49,6 +49,7 @@ let pttHeld = false;
 let body = null;               // whole-body director (sit / lie / tea / look)
 let browserStt = null;         // free browser speech recognizer when the server has no STT key
 let pendingBarrier = null;     // { segment, promise } — hold that speech segment until the body action finishes           // Space/mic is physically held — guards the async mic start (permission prompt)
+let missedTalks = 0;         // Space held but nothing heard, in a row (2nd time → mic test hint)
 let quizAnswer = null;      // { quizId, answerDelayMs } attached to the next turn
 /** The conversation every new Space/typed turn is attached to: today's, or an older day being continued. */
 let active = null;          // { id, date, isToday, title, messageCount, language }
@@ -253,6 +254,7 @@ async function openNewChat() {
 async function openConversation(id) {
   if (active?.id === id) return;
   interrupt();
+  active = null;                                   // nothing can be sent into a chat that isn't on screen yet
   const seq = ++loadSeq;
   $('messages').replaceChildren(loadingRow());
   try {
@@ -307,7 +309,9 @@ async function ensureFreshToday() {
 async function startListening() {
   pttHeld = true;
   if (quiz.pending) quizAnswer = quiz.lockIn();    // answering the pop-quiz: freeze the clock now
-  interrupt();                                     // barge-in: stop speaking / cancel pending turn
+  // barge-in only stops what is being SAID; a turn still being prepared (e.g. "Darsni yakunlash") is not thrown away
+  // by a press — it's cancelled only if the press turns out to be a real new utterance (runTurn replaces it)
+  if (activeStream && avatar.state === 'thinking') player.stop(); else interrupt();
   player.unlock();                                 // inside the key gesture → audio output allowed everywhere
   try {
     const firstTime = !recorder.ready;
@@ -342,21 +346,22 @@ async function stopListening() {
     if (heard) verdict = 'ok';
   }
   if (verdict !== 'ok') {
-    // "Chala gap": react THIS frame — annoyed face + scoff — while the server prepares the spoken snap.
-    // The instant face must match the style the reply will be spoken in.
-    const style = $('style-select')?.value || 'strict';
-    const face = style === 'soft' ? 'teaching' : style === 'savage' ? 'angry_flame' : 'annoyed_cutoff';
-    avatar.setState('speaking');
-    avatar.setEmotion(face);
-    avatar.cue(style === 'soft' ? 'slow_blink' : style === 'savage' ? 'brow_furrow' : 'exasperated_roll');
-    $('avatar-wrap').dataset.emotion = face;
-    $('status').innerHTML = verdict === 'silent' ? 'Hech narsa eshitilmadi…' : 'Juda qisqa — gapni oxirigacha ayting!';
-    if (style !== 'soft') player.react('scoff', style === 'savage' ? 3 : 2);
-    if (quizAnswer) quiz.reset();
+    // Nothing usable was heard. That is usually the mic (too quiet, wrong device) or a quick tap — not the student's
+    // fault, so Teacher doesn't scold and anger doesn't grow: a calm hint, and the mic test after a second miss.
+    if (quizAnswer) quiz.unlock();                 // not an answer: the countdown goes on
     quizAnswer = null;
-    runTurn('Cutoff', rec?.durationMs ?? 0, rec?.voicedMs ?? 0);
+    missedTalks = verdict === 'silent' ? missedTalks + 1 : missedTalks;
+    setState(activeStream ? 'thinking' : 'idle');   // a turn still on its way keeps going
+    avatar.cue('slow_blink');
+    $('status').innerHTML = verdict === 'silent'
+      ? "Ovozingiz eshitilmadi — mikrofonga yaqinroq, balandroq gapiring."
+      : "Juda qisqa bosildi — <kbd>Space</kbd> ni gapirib bo'lguningizcha bosib turing.";
+    if (verdict === 'silent' && missedTalks === 2)
+      sysMsg("🎙 Ovozingiz ikki marta eshitilmadi. Chap pastdagi «Mikrofon» tugmasi bilan mikrofonni tekshirib ko'ring " +
+             "yoki savolingizni yozib yuboring.");
     return;
   }
+  missedTalks = 0;
   setState('thinking');                            // instant feedback: no frozen dead air
   if (browserStt) {
     const text = heard;
@@ -698,7 +703,7 @@ function maybeStartQuiz() {
   hub.invoke('QuizStarted', q.id).catch(() => {});          // server starts its own clock too
   quiz.start(() => {                                         // time's up → Ustoz reacts
     if (avatar.state === 'listening') return;                // student is mid-answer; let them finish
-    interrupt();
+    player.stop(); mentor.interrupt();                       // not interrupt(): that would reset the quiz → no verdict
     setState('thinking');
     runTurn('QuizTimeout', q.id);
   });

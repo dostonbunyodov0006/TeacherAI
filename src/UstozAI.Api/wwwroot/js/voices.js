@@ -35,6 +35,7 @@ function best(voices, lang) {
  *   text = what the voice should read (may be transliterated); note = why a fallback was used (shown once).
  */
 export function planSpeech(text, lang) {
+  text = speakable(text);
   const voices = cache.voices.length ? cache.voices : (window.speechSynthesis?.getVoices() || []);
   if (!voices.length) return { voice: null, text, note: 'no-voices' };
   const own = best(voices, lang);
@@ -49,6 +50,23 @@ export function planSpeech(text, lang) {
   return { voice: any, text, note: 'other-voice' };
 }
 
+
+/**
+ * What a voice should actually read: no emoji, no markdown or quote marks ("asterisk", "guillemet" read aloud sound
+ * broken), arrows and dots become pauses, IPA brackets are dropped but their content stays.
+ * "📝 «Меня зовут» → [menya]" → "Меня зовут, menya"
+ */
+export function speakable(text) {
+  return String(text || '')
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
+    .replace(/\s*(?:→|⇒|->|=>|·|•|\|)\s*/g, ', ')
+    .replace(/[«»"“”„*_#`~^<>{}\[\]]/g, '')
+    .replace(/\s*\/\s*/g, ', ')
+    .replace(/\s+([,.!?;:])/g, '$1')
+    .replace(/,(\s*,)+/g, ',')
+    .replace(/^[\s,]+|[\s,]+$/g, '')
+    .replace(/\s{2,}/g, ' ');
+}
 
 /**
  * Uzbek Latin → Cyrillic tuned for a RUSSIAN voice (no ў/қ/ғ/ҳ — a Russian voice skips letters it doesn't know).

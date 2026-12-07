@@ -94,8 +94,10 @@ public class HomeworkService(AppDbContext db, IJsonCompleter llm, HomeworkQueue 
         var subject = Syllabus.IsSubject(hw.Subject) ? hw.Subject : "english";
         var level = Syllabus.IsLevel(hw.Level) ? hw.Level! : "A1";
         var topic = hw.Topic ?? hw.Title;
-        var mistakes = await db.Mistakes.AsNoTracking().Where(m => m.UserId == hw.UserId)
-            .OrderByDescending(m => m.OccurrenceCount).Take(5).Select(m => m.CorrectForm).ToListAsync(ct);
+        // only mistakes from THIS language: an English-lesson mistake must not end up in a Russian homework
+        var recentMistakes = await db.Mistakes.AsNoTracking().Where(m => m.UserId == hw.UserId)
+            .OrderByDescending(m => m.OccurrenceCount).Take(30).Select(m => m.CorrectForm).ToListAsync(ct);
+        var mistakes = recentMistakes.Where(m => BelongsTo(m, subject)).Take(5).ToList();
         try
         {
             var raw = await llm.CompleteJsonAsync(GenerationPrompt(subject, level), GenerationRequest(topic, mistakes), 3500, ct);
@@ -113,10 +115,13 @@ public class HomeworkService(AppDbContext db, IJsonCompleter llm, HomeworkQueue 
         await db.SaveChangesAsync(CancellationToken.None);
     }
 
+    /// <summary>"Preparing" for over 10 minutes = the worker died mid-way (restart): treat it like a failure.</summary>
+    public static bool Stuck(HomeworkTask h) => h.GenState == 0 && h.SubmittedAt is null && DateTimeOffset.UtcNow - h.CreatedAt > TimeSpan.FromMinutes(10);
+
     public async Task<bool> RetryAsync(Guid userId, Guid id, CancellationToken ct)
     {
         var hw = await db.Homework.FirstOrDefaultAsync(h => h.Id == id && h.UserId == userId, ct);
-        if (hw is null || hw.SubmittedAt is not null || hw.GenState != 2) return false;   // only a failed one; preparing → wait
+        if (hw is null || hw.SubmittedAt is not null || hw.GenState != 2 && !Stuck(hw)) return false;   // failed or stuck; preparing → wait
         hw.GenState = 0; hw.ContentJson = null;
         await db.SaveChangesAsync(ct);
         queue.Enqueue(id);
@@ -136,11 +141,26 @@ public class HomeworkService(AppDbContext db, IJsonCompleter llm, HomeworkQueue 
             - tests: 8 ta variantli test (har biri 4 variant, faqat bittasi to'g'ri). Mavzuni turli tomondan tekshirsin.
             - writing: 1 ta yozma topshiriq (darajaga mos: A0–A1 — 3–5 ta gap, A2–B1 — 6–10 gap, B2+ — 120+ so'z).
             "answer" — to'g'ri variant indeksi (0 dan). To'g'ri javoblar turli o'rinlarda bo'lsin.
+            SIFAT (QAT'IY):
+            - Faqat {{Syllabus.SubjectName(subject)}} va shu mavzu. Boshqa til ARALASHMASIN (rus tili uy ishida ingliz harflari,
+              so'zlari yoki alifbosi haqida savol bo'lmasin; ingliz tilida — rus tili haqida).
+            - Har bir so'z va gapning imlosi 100% to'g'ri; ruscha faqat kirillda, inglizcha faqat lotinda.
+            - Har savolda FAQAT BITTA to'g'ri javob; variantlar takrorlanmasin; savol aniq va bir ma'noli bo'lsin.
+            - Savollar faqat darsda o'tilgan narsani tekshirsin; o'qish matni javoblari matnning o'zida bo'lsin.
+            - Yozma topshiriq aniq: nima yozish, nechta gap, qaysi so'zlardan foydalanish.
             Faqat JSON:
             {"reading":{"title":"…","text":"…","questions":[{"q":"…","options":["…","…","…","…"],"answer":0,"explain":"…"}]},
              "tests":[{"q":"…","options":["…","…","…","…"],"answer":2,"explain":"…"}],
              "writing":[{"task":"…","hint":"…"}]}
             """;
+    }
+
+    /// <summary>Russian mistakes are written in Cyrillic, English ones in Latin letters without Cyrillic.</summary>
+    public static bool BelongsTo(string correctForm, string subject)
+    {
+        var cyr = correctForm.Any(ch => ch is >= 'Ѐ' and <= 'ӿ');
+        var lat = correctForm.Any(ch => ch is >= 'A' and <= 'Z' or >= 'a' and <= 'z');
+        return subject == "russian" ? cyr : lat && !cyr;
     }
 
     private static string GenerationRequest(string topic, IReadOnlyList<string> mistakes) =>
@@ -155,6 +175,7 @@ public class HomeworkService(AppDbContext db, IJsonCompleter llm, HomeworkQueue 
             if (m is null || string.IsNullOrWhiteSpace(m.Q) || m.Options is null) return null;
             var opts = m.Options.Where(o => !string.IsNullOrWhiteSpace(o)).Select(o => Cut(o, 200)).Take(5).ToList();
             if (opts.Count < 2 || m.Answer < 0 || m.Answer >= opts.Count) return null;
+            if (opts.Select(o => o.Trim().ToLowerInvariant()).Distinct().Count() != opts.Count) return null;   // two same options
             return new McqItem(Cut(m.Q, 400), opts, m.Answer, m.Explain is null ? null : Cut(m.Explain, 400));
         }
         var tests = (c.Tests ?? []).Select(Mcq).OfType<McqItem>().Take(12).ToList();
