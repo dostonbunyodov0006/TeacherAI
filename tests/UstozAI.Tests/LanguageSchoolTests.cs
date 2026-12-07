@@ -50,6 +50,37 @@ public class LanguageSchoolTests
         Assert.Contains("Uy ishi", LessonPlan.Brief("russian", new StudentProgress { Level = "A0" }, null, lessonEnd: true));
 
     [Fact]
+    public void Unsubmitted_homework_comes_before_a_new_topic()
+    {
+        var row = new StudentProgress { Subject = "russian", Level = "A0", LessonIndex = 1 };
+        var hw = new HomeworkTask { Subject = "russian", Topic = "Kirill alifbosi", GenState = 1 };
+        var brief = LessonPlan.Brief("russian", row, null, lessonEnd: false, openHomework: hw);
+        Assert.Contains("TOPSHIRILMAGAN", brief);
+        Assert.Contains("Yangi mavzuni BOSHLAMA", brief);
+        Assert.DoesNotContain("## DARS (QAT'IY REJA)", brief);
+        Assert.Contains("Uy ishi: Kirill alifbosi", brief);
+    }
+
+    [Fact]
+    public void Ending_a_lesson_again_without_homework_gives_no_new_homework()
+    {
+        var hw = new HomeworkTask { Subject = "russian", Topic = "Kirill alifbosi", GenState = 1 };
+        var brief = LessonPlan.Brief("russian", new StudentProgress { Level = "A0" }, null, lessonEnd: true, openHomework: hw);
+        Assert.Contains("DARS YAKUNLANMADI", brief);
+        Assert.Contains("BERILMAYDI", brief);
+    }
+
+    [Fact]
+    public void Submitted_or_failed_homework_does_not_block_the_lesson()
+    {
+        var row = new StudentProgress { Subject = "russian", Level = "A0", LessonIndex = 1 };
+        var done = new HomeworkTask { Topic = "x", GenState = 1, SubmittedAt = DateTimeOffset.UtcNow };
+        var broken = new HomeworkTask { Topic = "x", GenState = 2 };
+        Assert.Contains("## DARS (QAT'IY REJA)", LessonPlan.Brief("russian", row, null, false, done));
+        Assert.Contains("## DARS (QAT'IY REJA)", LessonPlan.Brief("russian", row, null, false, broken));
+    }
+
+    [Fact]
     public void Both_personas_are_teacher_only()
     {
         Assert.Contains("FAQAT TIL O'QITUVCHISISAN", MentorPersona.System("uz-UZ", "strict"));

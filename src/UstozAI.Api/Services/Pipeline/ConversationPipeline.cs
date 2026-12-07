@@ -195,7 +195,8 @@ public class ConversationPipeline(
         var lastHw = subject is null ? null
             : await db.Homework.AsNoTracking().Where(h => h.UserId == userId && h.Subject == subject && h.SubmittedAt != null)
                 .OrderByDescending(h => h.SubmittedAt).FirstOrDefaultAsync(ct);
-        brief.Append(LessonPlan.Brief(subject, lessonRow, lastHw, opt.Kind == "lesson_end"));
+        var openHw = subject is null ? null : await OpenLessonHomeworkAsync(db, userId, subject, ct);
+        brief.Append(LessonPlan.Brief(subject, lessonRow, lastHw, opt.Kind == "lesson_end", openHw));
         brief.Append($"\n## TIL\nO'quvchi bu safar {LanguageSupport.NameUz(turnLang)} tilida gapirdi ({turnLang}). " +
                      $"Javobni shu tilda ber, replyLanguage = \"{turnLang}\".\n");
         if (opt.Posture is "sit" or "lie")
@@ -551,6 +552,17 @@ public class ConversationPipeline(
         }
     }
 
+    /// <summary>The latest lesson homework that is ready (or being prepared) but not handed in. Homework created in the
+    /// last minute doesn't count — that is the lesson that is ending right now (double click, its own summary).</summary>
+    private static Task<HomeworkTask?> OpenLessonHomeworkAsync(AppDbContext db, Guid userId, string subject, CancellationToken ct)
+    {
+        var fresh = DateTimeOffset.UtcNow.AddSeconds(-60);
+        return db.Homework.AsNoTracking()
+            .Where(h => h.UserId == userId && h.Subject == subject && h.Topic != null && h.SubmittedAt == null
+                        && h.Status == HomeworkStatus.Pending && h.GenState != 2 && h.CreatedAt <= fresh)
+            .OrderByDescending(h => h.CreatedAt).FirstOrDefaultAsync(ct);
+    }
+
     private static async Task<HomeworkTask?> FinishLessonAsync(IServiceProvider sp, AppDbContext db, Guid userId, Guid sessionId,
         string subject, DateOnly today)
     {
@@ -561,6 +573,8 @@ public class ConversationPipeline(
         var recent = DateTimeOffset.UtcNow.AddSeconds(-60);
         if (await db.Homework.AnyAsync(h => h.UserId == userId && h.Subject == subject && h.Topic != null && h.CreatedAt > recent, ct))
             return null;
+        // the previous lesson's homework isn't handed in yet: no new homework, the lesson doesn't move on
+        if (await OpenLessonHomeworkAsync(db, userId, subject, ct) is not null) return null;
         var level = Syllabus.IsLevel(row.Level) ? row.Level! : "A0";
         var topic = Syllabus.Topic(subject, level, row.LessonIndex);
         var next = Syllabus.Topic(subject, level, row.LessonIndex + 1);
