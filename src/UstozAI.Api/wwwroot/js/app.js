@@ -877,3 +877,16 @@ boot();
 
 // Esc in the text field → leave it, so Space works as push-to-talk again.
 $('text-input').addEventListener('keydown', (e) => { if (e.key === 'Escape') e.target.blur(); });
+
+// Clicking the logo opens it big; "Yopish", a click outside it or Esc closes it.
+{
+  const dlg = document.getElementById('logo-view');
+  for (const img of document.querySelectorAll('.brand .logo')) {
+    img.setAttribute('role', 'button'); img.tabIndex = 0; img.title = 'Logotipni ochish';
+    const open = (e) => { e.stopPropagation(); if (!dlg.open) dlg.showModal(); };
+    img.addEventListener('click', open);
+    img.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(e); } });
+  }
+  dlg.querySelector('.logo-close').onclick = () => dlg.close();
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });   // the backdrop
+}

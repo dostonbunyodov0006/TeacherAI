@@ -947,3 +947,14 @@ dialog.subject-picker::backdrop { background: #04070dcc; backdrop-filter: blur(3
 @keyframes catHearts { 0% { opacity: 0; transform: translateY(8px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
 @media (prefers-reduced-motion: reduce) { .cat *, #b-cat * { animation: none !important; } }
 .call-card.wide .scene { filter: brightness(.92); }
+
+/* ===== Logo: click to open big ===== */
+.brand .logo { cursor: zoom-in; transition: transform .2s; }
+.brand .logo:hover { transform: scale(1.08); }
+.logo-view { border: 0; padding: 18px; background: transparent; overflow: visible; display: none; }
+.logo-view[open] { display: grid; justify-items: center; gap: 16px; animation: logoIn .25s ease-out; }
+.logo-view::backdrop { background: #050a14d9; backdrop-filter: blur(4px); }
+.logo-view img { width: min(420px, 78vw); height: auto; border-radius: 50%; box-shadow: 0 24px 70px #000c; }
+.logo-close { background: #0f1729f2; color: var(--text); border: 1px solid #ffffff2e; border-radius: 999px; padding: 10px 22px; font-size: 15px; cursor: pointer; }
+.logo-close:hover { background: #1b2640; }
+@keyframes logoIn { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
