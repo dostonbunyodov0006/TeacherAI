@@ -212,9 +212,9 @@ public class OfflineLlmService : ILlmService
                 assign: [new { title = "10 ta Present Perfect gap", description = "O'z hayotingdan 10 ta gap yoz.", subject = "english", dueInDays = 1 }]);
         else
             reply = Build("neutral", Math.Max(0, anger - 1), [Cue("slow_blink", 0, 0.6)],
-                [Seg("speech", "neutral", q.TrimEnd().EndsWith('?') ? $"Savolingni eshitdim: {q}" : $"Gapingni eshitdim: {q}."),
-                 Seg("pause", "thinking", "", 1),
-                 Seg("speech", "thinking", "Hozir men oflayn rejimdaman. Kalitni qo'shsang, to'liq dars o'taman.")],
+                // every brain is busy / rate-limited right now: say so like a person on a video call, don't echo
+                [Seg("speech", "shy_flustered", "Voy, kechirasiz — aloqam bir zum uzilib qoldi, gapingizni yaxshi eshitolmadim."),
+                 Seg("speech", "neutral", "Bir daqiqadan keyin yana bir bor aytib yuborasizmi?")],
                 board, quiz, grade, mistakes);
 
         var node = System.Text.Json.JsonSerializer.SerializeToNode(reply)!.AsObject();
@@ -228,10 +228,9 @@ public class OfflineLlmService : ILlmService
             if (node["emotion"]!.GetValue<string>() is "neutral" or "teaching")
                 node["speechSegments"] = System.Text.Json.JsonSerializer.SerializeToNode(new[]
                 {
-                    Seg("speech", "neutral", lang == "ru-RU" ? $"Я услышал: «{q}»." : $"I heard: \"{q}\"."),
-                    Seg("speech", "teaching", lang == "ru-RU"
-                        ? "Сейчас я в офлайн-режиме. Добавь ключ — и я отвечу полноценно, на русском."
-                        : "I'm in offline mode right now. Add the API key and I'll answer properly, in English."),
+                    Seg("speech", "shy_flustered", lang == "ru-RU" ? "Ой, извини — связь на секунду прервалась, я тебя плохо расслышал."
+                                                                   : "Oops, sorry — my connection dropped for a second, I didn't catch that."),
+                    Seg("speech", "neutral", lang == "ru-RU" ? "Повтори, пожалуйста, через минутку?" : "Could you say it again in a minute?"),
                 });
         }
         if (pivot.Length > 0) node["pivotToTopic"] = pivot;

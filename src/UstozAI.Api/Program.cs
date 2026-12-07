@@ -134,13 +134,15 @@ else
 // Keys live outside the repo: `dotnet user-secrets set "Llm:Gemini:ApiKey" "…"` (or environment variables).
 var anthropicKey = cfg["ANTHROPIC_API_KEY"] ?? cfg["Anthropic:ApiKey"];
 // Gemini2 = a second Gemini model on the same key: free quotas are per model, so it doubles the free capacity.
-// order = speed: Gemini 3.1 flash-lite (no thinking, ~2 s) → Groq (~1.6 s, raced in after HedgeAfterMs) → Gemini2 backup
-var compat = new[] { "Gemini", "Groq", "Gemini2" }
+// order = speed: Gemini 3.1 flash-lite (no thinking, ~2 s) → Groq (~1.6 s, raced in after HedgeAfterMs) → Gemini2 → Groq2
+// (gpt-oss-20b: a separate Groq quota, so a busy Gemini + a rate-limited Groq 120b still leave a real brain).
+var compat = new[] { "Gemini", "Groq", "Gemini2", "Groq2" }
     .Select(n =>
     {
         var o = cfg.GetSection($"Llm:{n}").Get<OpenAiCompatOptions>() ?? new();
         o.Name = n;
         if (n == "Gemini2" && string.IsNullOrWhiteSpace(o.ApiKey)) o.ApiKey = cfg["Llm:Gemini:ApiKey"] ?? "";
+        if (n == "Groq2" && string.IsNullOrWhiteSpace(o.ApiKey)) o.ApiKey = cfg["Llm:Groq:ApiKey"] ?? "";   // own per-model quota
         return o;
     })
     .Where(o => o.Enabled).ToList();

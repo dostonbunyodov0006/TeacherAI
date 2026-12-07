@@ -30,7 +30,39 @@ public record QuizPrompt(Guid Id, string Question, int TimeLimitSeconds);
 /// <param name="Posture">Teacher's current body posture on screen (stand | sit | lie) → told to the LLM.</param>
 public record TurnOptions(Guid? QuizId = null, int? AnswerDelayMs = null, string? SpeechLanguage = null, string Kind = "normal",
                           IReadOnlyList<Guid>? AttachmentIds = null,
-                          int? ClientDurationMs = null, int? VoicedMs = null, bool ClippedEnd = false, string? Posture = null);
+                          int? ClientDurationMs = null, int? VoicedMs = null, bool ClippedEnd = false, string? Posture = null,
+                          SceneState? Scene = null);
+
+/// <summary>What is on screen in Teacher's home right now (sent by the browser; every field is whitelisted).</summary>
+public record SceneState(string? Season = null, string? DayTime = null, bool? CurtainsClosed = null, string? Cat = null,
+                         bool? Hat = null, bool? Scarf = null)
+{
+    /// <summary>"## SAHNA" brief lines — only known values; anything else is ignored (no client text reaches the prompt).</summary>
+    public string Describe()
+    {
+        var season = Season switch
+        {
+            "winter" => "qish — derazadan qor yog'ayotgani, oppoq hovli ko'rinadi", "spring" => "bahor — yomg'ir yog'yapti, oynada tomchilar, daraxt gullagan",
+            "summer" => "yoz — quyoshli, yam-yashil daraxt, qushlar uchyapti", "autumn" => "kuz — sariq barglar to'kilyapti, havo bulutli",
+            _ => null,
+        };
+        var time = DayTime switch { "morning" => "tong", "day" => "kunduz", "evening" => "kechqurun (shafaq, chiroq yonib turibdi)", "night" => "tun (osmonda oy va yulduzlar, chiroq yoniq)", _ => null };
+        var cat = Cat switch
+        {
+            "dresser" => "Momiq komod ustida uxlab yotibdi", "sill" => "Momiq deraza tokchasida o'tirib tashqarini tomosha qilyapti",
+            "lap" => "Momiq tizzangda, uni silayapsan, u xurrak otyapti", "away" => "Momiq xonada yuribdi", _ => null,
+        };
+        var lines = new List<string>();
+        if (season is not null) lines.Add($"Fasl: {season}.");
+        if (time is not null) lines.Add($"Vaqt: {time}.");
+        if (CurtainsClosed is bool c) lines.Add(c ? "Parda yopiq (tashqari ko'rinmaydi)." : "Parda ochiq.");
+        if (cat is not null) lines.Add(cat + ".");
+        var wear = new List<string>();
+        if (Hat == true) wear.Add("qizil to'qilgan shapka"); if (Scarf == true) wear.Add("sharf");
+        if (Hat is not null || Scarf is not null) lines.Add(wear.Count > 0 ? $"Ustingda: {string.Join(", ", wear)}." : "Shapka ham, sharf ham yo'q.");
+        return lines.Count == 0 ? "" : "\n## SAHNA (hozir ekranda)\n" + string.Join("\n", lines) + "\n";
+    }
+}
 
 /// <summary>Event streamed to the browser. <c>Type</c> drives the client state machine.</summary>
 public record TurnEvent(string Type)
@@ -202,10 +234,11 @@ public class ConversationPipeline(
         brief.Append(LessonPlan.Brief(subject, lessonRow, lastHw, opt.Kind == "lesson_end", openHw));
         brief.Append($"\n## TIL\nO'quvchi bu safar {LanguageSupport.NameUz(turnLang)} tilida gapirdi ({turnLang}). " +
                      $"Javobni shu tilda ber, replyLanguage = \"{turnLang}\".\n");
+        if (opt.Scene is not null) brief.Append(opt.Scene.Describe());
         if (opt.Posture is "sit" or "lie")
             brief.Append($"\n## TANA HOLATI\nHozir sen {(opt.Posture == "sit" ? "o'tiribsan" : "yotibsan")}. Turishni so'rasa — stand.\n");
         if (!string.IsNullOrWhiteSpace(session.ActiveTopic))
-            brief.Append($"\n## FAOL MAVZU\n{PromptData.Q(session.ActiveTopic, 80)} — chalg'ishdan keyin shunga qaytar (pivotToTopic).\n");
+            brief.Append($"\n## FAOL MAVZU\n{PromptData.Q(session.ActiveTopic, 80)} — hayotiy suhbatdan keyin unga tabiiy ko'prik bilan qayt (pivotToTopic).\n");
         if (opt.Kind == "weekly_report")
         {
             var report = await sp.GetRequiredService<WeeklyReportService>().BuildAsync(userId, timeZone, ct);
@@ -390,7 +423,7 @@ public class ConversationPipeline(
             // nothing usable came back (broken JSON, empty answer): ask once more instead of "I lost my thought"
             if (attempt == 0 && retryLlm is not null && segments.Count == 0 && parser.Header is null && !ct.IsCancellationRequested)
             {
-                log.LogWarning("Unusable mentor reply, retrying once: {Raw}", Truncate(parser.Raw, 200));
+                log.LogWarning("Unusable mentor reply, retrying once: {Raw}", Truncate(parser.Raw, 300));
                 parser = new StreamingReplyParser();
                 replySource = retryLlm();
                 continue;

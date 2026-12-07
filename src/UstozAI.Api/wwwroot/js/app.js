@@ -443,11 +443,23 @@ function turnOptions(images = [], rec = null) {
     // client voice stats → server-side "chala gap" check
     clientDurationMs: rec?.durationMs ?? null, voicedMs: rec?.voicedMs ?? null, clippedEnd: !!rec?.clippedEnd,
     posture: body?.posture ?? 'stand',
+    scene: sceneState(),
     speechLanguage: browserStt ? sttLang() : micLang,
   };
   quizAnswer = null;
   if (images.length) { avatar.inspect(true); $('avatar-wrap').dataset.inspecting = 'true'; }   // examine while thinking
   return o;
+}
+
+/** What Teacher can "see" in its home right now — so "derazangdan nima ko'rinyapti?" gets a true answer. */
+function sceneState() {
+  const card = $('call-card');
+  const shown = (sel) => { const el = card.querySelector(sel); return !!el && getComputedStyle(el).display !== 'none'; };
+  return {
+    season: card.dataset.season ?? null, dayTime: card.dataset.daytime ?? null,
+    curtainsClosed: card.classList.contains('curtains-closed'),
+    cat: body?.cat?.spot ?? null, hat: shown('#avatar .acc-hat'), scarf: shown('#avatar .acc-scarf'),
+  };
 }
 
 /** Don't send a turn while an image is still uploading (max ~15 s). */

@@ -44,7 +44,7 @@ public static partial class CommandRouter
         (R(@"(mushuk|mushug|pishak|pishik)\w*\s+((pastga|yerga)\s+)?(qo['‘’ʻ`]?yib\s+yubor|qo['‘’ʻ`]?yvor|tushir|yerga\s+qo['‘’ʻ`]?y|bo['‘’ʻ`]?shat|qo['‘’ʻ`]?y)\w*|^\s*(qo['‘’ʻ`]?yib\s+yubor|qo['‘’ʻ`]?yvor)\w*|отпусти\w*|опусти\w*\s+(кошк\w*|кот\w*)|let\s+(it|him|her|the\s+cat)\s+go|put\s+(it|him|her|the\s+cat)\s+down"), "cat_release", "release_cat"),
         (R(@"(mushuk|mushug|pishak|pishik)\w*\s+(chaqir|olib\s+kel|kel|ol\b|sila|erkala|qo['‘’ʻ`]?lga|ko['‘’ʻ`]?tar)\w*|(chaqir|sila|erkala)\w*\s+(mushu|pishak)\w*|pish[- ]?pish|позов\w*\s+(кошк\w*|кот\w*)|(возьми|погладь)\w*\s+(кошк\w*|кот\w*)|кис[- ]?кис|call\s+(the\s+|your\s+)?(cat|kitty)|(pet|hold|pick\s+up)\s+(the\s+|your\s+)?(cat|kitty)"), "cat_call", "call_cat"),
         (R(@"\bsakra\w*|\bsakrab\w*|прыг\w*|подпрыг\w*|\bjump\w*|\bhop\b"), "jump", "jump"),
-        (R(@"\byot(ing|gin|ib\s+ol|sang)?\b|\bdam\s+ol|ляг\w*|ложи\w*|прилеч|lie\s+down|lay\s+down|take\s+a\s+nap"), "lie", "lie_down"),
+        (R(@"\byot(ing|gin|ib\s+ol|sang)?\b|\bdam\s+ol(ing|gin|ib\s+ol)?\b|ляг\w*|ложи\w*|прилеч|lie\s+down|lay\s+down|take\s+a\s+nap"), "lie", "lie_down"),
         (R(@"o['‘’ʻ`]?tir(ing|gin|ib\s+ol)?\b|садис\w*|сядь\w*|присяд\w*|sit\s+down|\bsit\b|take\s+a\s+seat"), "sit", "sit"),
         (R(@"\btur(ing|gin|ib\s+tur)?\b|o['‘’ʻ`]?rningizdan\s+tur|встан\w*|вставай\w*|stand\s+up|get\s+up"), "stand", "stand"),
         // a bare direction is enough: "o'ngga", "onga qara", "tepaga", "pasga qarang", "yerga qaragin" …

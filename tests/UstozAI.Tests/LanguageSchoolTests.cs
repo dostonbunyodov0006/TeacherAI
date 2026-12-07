@@ -81,10 +81,15 @@ public class LanguageSchoolTests
     }
 
     [Fact]
-    public void Both_personas_are_teacher_only()
+    public void Both_personas_are_a_human_language_teacher_with_a_life()
     {
-        Assert.Contains("FAQAT TIL O'QITUVCHISISAN", MentorPersona.System("uz-UZ", "strict"));
-        Assert.Contains("FAQAT TIL O'QITUVCHISISAN", MentorPersona.Compact("uz-UZ", "strict"));
+        foreach (var p in new[] { MentorPersona.System("uz-UZ", "strict"), MentorPersona.Compact("uz-UZ", "strict") })
+        {
+            Assert.Contains("TIL O'QITUVCHISISAN", p);          // still a language teacher (other subjects' tasks refused)
+            Assert.Contains("TIRIK INSONDEK", p);               // small talk answered warmly, not cut off
+            Assert.Contains("MOMIQ", p);                        // knows its own cat
+            Assert.DoesNotContain("BAJARMA. Bitta qisqa", p);   // the old hard refusal is gone
+        }
     }
 
     private static HomeworkContent Sample() => new(
