@@ -799,3 +799,4 @@ dialog.subject-picker::backdrop { background: #04070dcc; backdrop-filter: blur(3
   font-size: 14px; -webkit-line-clamp: 4; }
 .talk-bar { max-width: 100%; }
 .talk-bar .status { max-width: 100%; padding: 0 6px; overflow-wrap: anywhere; }
+#avatar #hand, #avatar #mouth-bars { display: none; }

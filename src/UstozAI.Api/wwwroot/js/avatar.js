@@ -499,7 +499,7 @@ export class Avatar {
     SET(this.#el.face, 'transform', `translate(${(f.turn * 10).toFixed(2)} ${(down * 12 - up * 7).toFixed(2)})`);
 
     const hd = clamp(f.hand, 0, 1);
-    SET(this.#el.hand, 'opacity', Math.min(1, hd * 2.5).toFixed(2));
+    SET(this.#el.hand, 'opacity', '0');    // no hand-to-ear: the green listening ring already says "I'm listening"
     SET(this.#el.hand, 'transform', `translate(${(rot * 0.6).toFixed(1)} ${((1 - hd) * 240 + dy * 0.6).toFixed(1)})`);
     this.#life(f, c, t, rot, laughing);
     this.#drawBrows(f);
@@ -622,6 +622,6 @@ export class Avatar {
       SET(r, 'height', Math.min(room, bh).toFixed(1));
       SET(r, 'y', (mid - Math.min(room, bh) / 2).toFixed(1));
     });
-    SET(this.#el.barsG, 'opacity', this.state === 'speaking' ? '0.9' : '0');
+    SET(this.#el.barsG, 'opacity', '0');   // no 'voice bars': they poked out of a narrow mouth — a clean dark opening reads better
   }
 }
