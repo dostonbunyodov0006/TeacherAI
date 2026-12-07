@@ -11,6 +11,7 @@ public record HomeworkListItem(Guid Id, string Title, string Subject, string? Le
 public record HomeworkDetail(Guid Id, string Title, string Subject, string? Level, DateTimeOffset CreatedAt, string State,
                              HomeworkView? Content, HomeworkContent? Solution, HomeworkAnswers? Answers, HomeworkResult? Result);
 public record SetSubjectRequest(string Subject, string? Level);
+public record GotoLessonRequest(int Lesson);
 
 public static class HomeworkEndpoints
 {
@@ -70,6 +71,38 @@ public static class HomeworkEndpoints
             await db.SaveChangesAsync(ct);
             return Results.Ok(new { subject, level = row.Level, topic = Syllabus.Topic(subject, row.Level, row.LessonIndex),
                                     lesson = row.LessonIndex + 1, total = Syllabus.TopicsFor(subject, row.Level).Count });
+        }).RequireAuthorization();
+
+        // The course map: every topic of the current level, which are done, which is today's.
+        app.MapGet("/api/lesson/plan", async (HttpContext http, AppDbContext db, CancellationToken ct) =>
+        {
+            var uid = http.User.UserId();
+            var pref = await db.Preferences.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == uid, ct);
+            var subject = Syllabus.IsSubject(pref?.ActiveSubject) ? pref!.ActiveSubject! : null;
+            if (subject is null) return Results.Ok(new { subject = (string?)null });
+            var row = await db.Progress.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == uid && p.Subject == subject, ct);
+            var level = Syllabus.IsLevel(row?.Level) ? row!.Level! : "A0";
+            var topics = Syllabus.TopicsFor(subject, level);
+            var current = Math.Clamp(row?.LessonIndex ?? 0, 0, Math.Max(0, topics.Count - 1));
+            return Results.Ok(new { subject, level, levelName = Syllabus.LevelName(level), current = current + 1, topics });
+        }).RequireAuthorization();
+
+        // Jump to a lesson of the current level (repeat an old topic or skip ahead).
+        app.MapPut("/api/lesson/goto", async (GotoLessonRequest req, HttpContext http, AppDbContext db, CancellationToken ct) =>
+        {
+            var uid = http.User.UserId();
+            var pref = await db.Preferences.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == uid, ct);
+            var subject = Syllabus.IsSubject(pref?.ActiveSubject) ? pref!.ActiveSubject! : null;
+            if (subject is null) return Results.BadRequest("choose a subject first");
+            var row = await db.Progress.FirstOrDefaultAsync(p => p.UserId == uid && p.Subject == subject, ct);
+            if (row is null) return Results.BadRequest("choose a level first");
+            var level = Syllabus.IsLevel(row.Level) ? row.Level! : "A0";
+            var total = Syllabus.TopicsFor(subject, level).Count;
+            if (req.Lesson < 1 || req.Lesson > total) return Results.BadRequest($"lesson must be 1..{total}");
+            row.LessonIndex = req.Lesson - 1;
+            row.UpdatedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { subject, level, lesson = req.Lesson, total, topic = Syllabus.Topic(subject, level, row.LessonIndex) });
         }).RequireAuthorization();
     }
 }

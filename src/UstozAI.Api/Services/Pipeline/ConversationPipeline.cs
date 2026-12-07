@@ -15,7 +15,7 @@ using UstozAI.Api.Services.Mentor;
 namespace UstozAI.Api.Services.Pipeline;
 
 /// <summary>Segment metadata attached to each playable chunk.</summary>
-public record SegmentInfo(int Index, string Type, string Emotion, int Intensity, bool FirstOfSegment);
+public record SegmentInfo(int Index, string Type, string Emotion, int Intensity, bool FirstOfSegment, string? Lang = null);
 
 /// <summary>Quiz as the client sees it — the expected answer is never sent.</summary>
 public record QuizPrompt(Guid Id, string Question, int TimeLimitSeconds);
@@ -189,6 +189,7 @@ public class ConversationPipeline(
         brief.Append(Onboarding.RenderStudent(student.DisplayName, student.Gender, student.Age, student.City));
         // ---- the lesson: which language, which level, today's topic, the last homework result
         var subject = Syllabus.IsSubject(pref.ActiveSubject) ? pref.ActiveSubject! : null;
+        var subjectLocale = subject is null ? null : Syllabus.SubjectLocale(subject);
         var lessonRow = subject is null ? null
             : await db.Progress.FirstOrDefaultAsync(p => p.UserId == userId && p.Subject == subject, ct);
         var lastHw = subject is null ? null
@@ -309,12 +310,14 @@ public class ConversationPipeline(
             {
                 var first = true;
                 foreach (var sentence in SplitSentences(s.Text))
-                {
-                    var info = new SegmentInfo(segIndex, s.Type, s.Emotion, s.Intensity, first);
-                    pending.Enqueue((chunkIndex++, sentence, info,
-                        tts.SynthesizeAsync(sentence, replyLang, VoiceFor(replyLang, pref.Voice), s.Emotion, ct)));
-                    first = false;
-                }
+                    // an English/Russian example inside an Uzbek explanation is read by a native voice of that language
+                    foreach (var run in LanguageRuns.Split(sentence, replyLang, subjectLocale))
+                    {
+                        var info = new SegmentInfo(segIndex, s.Type, s.Emotion, s.Intensity, first, run.Lang);
+                        pending.Enqueue((chunkIndex++, run.Text, info,
+                            tts.SynthesizeAsync(run.Text, run.Lang, VoiceFor(run.Lang, pref.Voice), s.Emotion, ct)));
+                        first = false;
+                    }
             }
             else
             {

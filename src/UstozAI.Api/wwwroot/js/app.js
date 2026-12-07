@@ -1,3 +1,4 @@
+import { placementTest, openCoursePlan, LESSON_CHIPS } from './school.js';
 import * as auth from './api.js';
 import { Avatar } from './avatar.js';
 import { SpeechPlayer } from './lipsync.js';
@@ -499,7 +500,7 @@ function onEvent(ev) {
         body.append(v);
       } else body.append(ev.text);
       scrollChat();
-      player.enqueue(item, replyLang || active.language || language);
+      player.enqueue(item, ev.segment?.lang || replyLang || active.language || language);
       break;
     }
     case 'board': board.show(ev.board); break;
@@ -578,6 +579,13 @@ function openSubjectPicker() {
   const sync = () => {
     dlg.querySelectorAll('.sp-row button').forEach((b) => b.classList.toggle('on', pick[b.closest('.sp-row').dataset.k] === b.dataset.v));
     dlg.querySelector('.sp-go').disabled = !(pick.subject && pick.level);
+    dlg.querySelector('.sp-test').disabled = !pick.subject;
+  };
+  dlg.querySelector('.sp-test').onclick = async () => {
+    dlg.close();
+    const level = await placementTest(pick.subject);
+    if (level) await chooseSubject(pick.subject, level);
+    else openSubjectPicker();
   };
   dlg.querySelectorAll('.sp-row button').forEach((b) => { b.onclick = () => { pick[b.closest('.sp-row').dataset.k] = b.dataset.v; sync(); }; });
   dlg.querySelector('.sp-go').onclick = async () => { dlg.close(); document.body.classList.remove('modal-open'); await chooseSubject(pick.subject, pick.level); };
@@ -585,6 +593,28 @@ function openSubjectPicker() {
   sync();
   document.body.classList.add('modal-open');
   dlg.showModal();
+}
+
+// Course map: every topic of the level; pick one to study it now.
+$('course-plan').onclick = async () => {
+  sidebar.closeMobile?.();
+  if (!activeSubject) { openSubjectPicker(); return; }
+  await openCoursePlan(auth.api, (r) => {
+    sysMsg(`📚 ${r.lesson}/${r.total}-dars: ${r.topic}`);
+    sendChip(`Teacher, ${r.lesson}-darsni boshlaymiz: ${r.topic}.`);
+  });
+};
+// Quick lesson moves under the stage.
+function sendChip(text) {
+  const inp = $('text-input');
+  inp.value = text;
+  $('text-form').requestSubmit();
+}
+for (const [icon, label, text] of LESSON_CHIPS) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = `${icon} ${label}`; b.title = text;
+  b.onclick = () => { if (!activeSubject) { openSubjectPicker(); return; } sendChip(text); };
+  $('lesson-chips').append(b);
 }
 
 // "Darsni yakunlash": Teacher sums up and the homework is prepared.

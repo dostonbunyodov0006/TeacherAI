@@ -661,3 +661,31 @@ dialog.subject-picker::backdrop { background: #04070dcc; backdrop-filter: blur(3
 .call-card { background: linear-gradient(180deg, #57524d 0%, #3b3733 70%, #2c2926 100%); }
 .scene .room .mood { mix-blend-mode: normal; }
 .call-card .avatar-wrap { height: 92%; }
+
+/* ===== Language school: lesson chips, course map, placement test ===== */
+.lesson-chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 6px 12px 0; }
+.lesson-chips button { width: auto; padding: 5px 11px; border-radius: 999px; font-size: 13px; background: rgba(148,163,184,.14);
+  border: 1px solid rgba(148,163,184,.28); color: inherit; cursor: pointer; }
+.lesson-chips button:hover { background: rgba(56,189,248,.18); border-color: rgba(56,189,248,.5); }
+.plan-btn { background: rgba(56,189,248,.16) !important; }
+.subject-picker .sp-test { width: 100%; margin: 10px 0 4px; padding: 10px; border-radius: 12px; cursor: pointer;
+  background: transparent; border: 1px dashed rgba(56,189,248,.6); color: inherit; }
+.subject-picker .sp-test:disabled { opacity: .45; cursor: default; }
+.placement .pl-bar { height: 6px; border-radius: 3px; background: rgba(148,163,184,.25); overflow: hidden; margin: 8px 0 14px; }
+.placement .pl-bar i { display: block; height: 100%; background: #38bdf8; transition: width .25s; }
+.placement .pl-q { font-size: 20px; margin: 6px 0 14px; }
+.placement .pl-opts { display: grid; gap: 8px; }
+.placement .pl-opts button, .course-plan .cp-list button { width: 100%; text-align: left; padding: 11px 14px; border-radius: 12px;
+  cursor: pointer; background: rgba(148,163,184,.12); border: 1px solid rgba(148,163,184,.3); color: inherit; font-size: 15px; }
+.placement .pl-opts button:hover, .course-plan .cp-list button:hover { border-color: #38bdf8; background: rgba(56,189,248,.14); }
+.placement .pl-skip, .course-plan .pl-skip { width: auto; margin-top: 12px; background: none; border: 0; color: #94a3b8; cursor: pointer; }
+.placement .pl-level { font-size: 18px; } .placement .pl-level b { color: #38bdf8; font-size: 24px; }
+.pl-note { color: #94a3b8; font-size: 14px; }
+.course-plan .cp-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; max-height: 55vh; overflow: auto; }
+.course-plan .cp-list button { display: flex; gap: 10px; align-items: center; padding: 8px 12px; }
+.course-plan .cp-mark { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px;
+  background: rgba(148,163,184,.2); }
+.course-plan li.done .cp-mark { background: #16a34a; color: #fff; }
+.course-plan li.done .cp-t { opacity: .7; }
+.course-plan li.now button { border-color: #38bdf8; background: rgba(56,189,248,.16); }
+.course-plan li.now .cp-mark { background: #38bdf8; color: #0b1220; }

@@ -98,6 +98,7 @@
           <button type="button" role="radio" data-lang="ru-RU">RU</button>
           <button type="button" role="radio" data-lang="en-US">EN</button>
         </div>
+        <button id="course-plan" class="end-lesson plan-btn" title="Dars dasturi — barcha mavzular">📚 Dastur</button>
         <button id="end-lesson" class="end-lesson" title="Darsni yakunlash — Teacher xulosa qiladi va uy ishi beradi">🏁 Darsni yakunlash</button>
         <button id="board-toggle" class="icon" aria-label="Doskani ko'rsatish" title="Doska">&#128221;</button>
         <button id="transcript-toggle" class="icon" aria-label="Yozuvlarni ko'rsatish yoki yashirish" title="Yozuvlar (Ctrl+.)">&#128172;</button>
@@ -313,6 +314,7 @@
           <button type="button" data-g="female">👧 Qiz bola</button>
           <button type="button" data-g="skip" class="ghost">Keyinroq</button>
         </div>
+      <div id="lesson-chips" class="lesson-chips" aria-label="Dars tugmalari"></div>
       <form id="text-form" class="composer">
         <button id="attach-btn" type="button" class="icon" aria-label="Rasm biriktirish" title="Rasm biriktirish (yoki Ctrl+V / sudrab tashlang)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></button>
         <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
@@ -338,6 +340,7 @@
       <button type="button" data-v="C1"><b>C1</b><small>ilg'or</small></button>
       <button type="button" data-v="C2"><b>C2</b><small>mukammal</small></button>
     </div>
+    <button type="button" class="sp-test" disabled>🎯 Darajamni bilmayman — 2 daqiqalik test</button>
     <button type="button" class="sp-go" disabled>Darsni boshlash →</button>
   </dialog>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
