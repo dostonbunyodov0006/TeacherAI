@@ -158,6 +158,7 @@ public class ConversationPipeline(
         {
             "quiz_timeout" => "(Vaqt tugadi — javob bera olmadim.)",
             "weekly_report" => "Ustoz, haftalik hisobotimni ayting.",
+            "lesson_end" => "(Darsni yakunlash tugmasini bosdim.)",
             _ => (typed ?? "").Trim(),
         };
         turnLang ??= LanguageSupport.Detect(userText) ?? LanguageSupport.Normalize(session.Language);
@@ -186,6 +187,14 @@ public class ConversationPipeline(
         if (attachments.Count > 0)
             brief.Append($"\n## BIRIKTIRILGAN RASMLAR\nShu xabarga {attachments.Count} ta rasm biriktirilgan (sourceImageIndex 0..{attachments.Count - 1}).\n");
         brief.Append(Onboarding.RenderStudent(student.DisplayName, student.Gender, student.Age, student.City));
+        // ---- the lesson: which language, which level, today's topic, the last homework result
+        var subject = Syllabus.IsSubject(pref.ActiveSubject) ? pref.ActiveSubject! : null;
+        var lessonRow = subject is null ? null
+            : await db.Progress.FirstOrDefaultAsync(p => p.UserId == userId && p.Subject == subject, ct);
+        var lastHw = subject is null ? null
+            : await db.Homework.AsNoTracking().Where(h => h.UserId == userId && h.Subject == subject && h.SubmittedAt != null)
+                .OrderByDescending(h => h.SubmittedAt).FirstOrDefaultAsync(ct);
+        brief.Append(LessonPlan.Brief(subject, lessonRow, lastHw, opt.Kind == "lesson_end"));
         brief.Append($"\n## TIL\nO'quvchi bu safar {LanguageSupport.NameUz(turnLang)} tilida gapirdi ({turnLang}). " +
                      $"Javobni shu tilda ber, replyLanguage = \"{turnLang}\".\n");
         if (opt.Posture is "sit" or "lie")
@@ -409,6 +418,7 @@ public class ConversationPipeline(
             yield return new TurnEvent("policy") { Policy = policy };
         if (reply is not null)
         {
+            reply = reply with { AssignHomework = [] };      // homework is made by the server at the end of a lesson
             finalAnger = await mentor.ApplyAsync(userId, session.Id, today, reply, snapshot.AngerLevel, CancellationToken.None,
                                                  policy.AngerCap);
             if (reply.Mistakes is { Count: > 0 } ms)
@@ -438,6 +448,23 @@ public class ConversationPipeline(
                                             MentorJson.Options),
         };
         await conversations.AppendAsync(session, assistantMsg, CancellationToken.None);
+
+        // "Darsni yakunlash": homework for today's topic (prepared in the background) and the next lesson's topic.
+        if (opt.Kind == "lesson_end" && subject is not null)
+        {
+            lessonRow ??= new StudentProgress { UserId = userId, Subject = subject, Level = "A0" };
+            if (lessonRow.Id == default || db.Entry(lessonRow).State == EntityState.Detached) db.Progress.Add(lessonRow);
+            var level = Syllabus.IsLevel(lessonRow.Level) ? lessonRow.Level! : "A0";
+            var topic = Syllabus.Topic(subject, level, lessonRow.LessonIndex);
+            var hw = await sp.GetRequiredService<HomeworkService>()
+                .CreateForLessonAsync(userId, session.Id, subject, level, topic, today, CancellationToken.None);
+            lessonRow.LessonIndex++;
+            lessonRow.LessonsCompleted++;
+            lessonRow.Stage = Syllabus.Topic(subject, level, lessonRow.LessonIndex);
+            lessonRow.UpdatedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(CancellationToken.None);
+            yield return new TurnEvent("homework") { Text = hw.Id.ToString() };
+        }
         if (generated.Count > 0)
         {
             var gids = generated.Select(g => g.Id).ToList();

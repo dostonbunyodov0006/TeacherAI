@@ -49,6 +49,7 @@
       </div>
       <button id="new-session" class="nav-item"><span class="ni" aria-hidden="true">&#9998;</span> <span class="label">Yangi chat</span></button>
       <button id="weekly-report" class="nav-item"><span class="ni" aria-hidden="true">&#128202;</span> <span class="label">Haftalik hisobot</span></button>
+      <button id="homework-open" class="nav-item"><span class="ni" aria-hidden="true">📝</span> <span class="label">Uy ishi</span> <b id="hw-badge" class="hw-badge" hidden>0</b></button>
       <div class="sb-scroll">
         <div class="sb-section label">Bloknotlar</div>
         <button id="new-notebook" class="nav-item"><span class="ni" aria-hidden="true">&#65291;</span> <span class="label">Yangi bloknot</span></button>
@@ -64,10 +65,17 @@
           <option value="en-US">English</option>
         </select>
         <div class="row2">
-          <select id="level-select" aria-label="Ingliz tili darajasi">
-            <option value="">Daraja: noma'lum</option>
+          <select id="subject-select" aria-label="Qaysi til">
+            <option value="" disabled>Til tanlang</option>
+            <option value="english">English</option>
+            <option value="russian">Русский</option>
+          </select>
+          <select id="level-select" aria-label="Daraja">
+            <option value="A0">0 dan</option>
             <option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option>
           </select>
+        </div>
+        <div class="row2">
           <select id="style-select" aria-label="Ustoz uslubi">
             <option value="strict">Qattiqqo'l</option>
             <option value="savage">Olovli (filtrsiz)</option>
@@ -90,6 +98,7 @@
           <button type="button" role="radio" data-lang="ru-RU">RU</button>
           <button type="button" role="radio" data-lang="en-US">EN</button>
         </div>
+        <button id="end-lesson" class="end-lesson" title="Darsni yakunlash — Teacher xulosa qiladi va uy ishi beradi">🏁 Darsni yakunlash</button>
         <button id="board-toggle" class="icon" aria-label="Doskani ko'rsatish" title="Doska">&#128221;</button>
         <button id="transcript-toggle" class="icon" aria-label="Yozuvlarni ko'rsatish yoki yashirish" title="Yozuvlar (Ctrl+.)">&#128172;</button>
       </div>
@@ -253,6 +262,14 @@
             <button type="button" class="ghost small" id="support-close">Yopish</button>
           </aside>
         </div>
+        <article id="homework" class="homework" hidden>
+          <header class="hw-head">
+            <button type="button" class="icon hw-back" aria-label="Ro'yxatga qaytish" title="Ro'yxat">&#8592;</button>
+            <h3>📝 Uy ishi</h3>
+            <button type="button" class="icon hw-close" aria-label="Yopish" title="Yopish">&#10005;</button>
+          </header>
+          <div class="hw-body"></div>
+        </article>
         <article id="notebook" class="notebook" hidden>
           <header class="nb-head">
             <input id="nb-title" class="nb-title" maxlength="200" aria-label="Bloknot nomi">
@@ -286,9 +303,8 @@
         <div id="anger-meter" class="anger" data-level="low" title="Ustozning jahli">
           <span class="anger-icon">&#128545;</span><span class="bar"><i></i></span><span id="anger-label">0/10</span>
         </div>
-        <button id="hw-toggle" class="chip button" aria-expanded="false">Vazifalar <b id="hw-count">0</b></button>
+        <button id="hw-toggle" class="chip button">📝 Uy ishi <b id="hw-count">0</b></button>
       </div>
-      <ul id="hw-list" class="hw-list" hidden></ul>
       <div id="messages" class="messages"></div>
       <div id="att-tray" class="att-tray" hidden aria-label="Biriktirilgan rasmlar"></div>
       <div id="gender-chips" class="gender-chips" hidden>
@@ -306,6 +322,24 @@
     </section>
   </main>
 
+  <dialog id="subject-picker" class="subject-picker">
+    <h3>Qaysi tilni o'rganamiz?</h3>
+    <div class="sp-row" data-k="subject">
+      <button type="button" data-v="english"><i class="sp-flag en">EN</i><b>English</b><small>ingliz tili</small></button>
+      <button type="button" data-v="russian"><i class="sp-flag ru">RU</i><b>Русский</b><small>rus tili</small></button>
+    </div>
+    <h4>Darajangiz</h4>
+    <div class="sp-row levels" data-k="level">
+      <button type="button" data-v="A0"><b>0 dan</b><small>umuman bilmayman</small></button>
+      <button type="button" data-v="A1"><b>A1</b><small>bir oz bilaman</small></button>
+      <button type="button" data-v="A2"><b>A2</b><small>oddiy gaplashaman</small></button>
+      <button type="button" data-v="B1"><b>B1</b><small>o'rta</small></button>
+      <button type="button" data-v="B2"><b>B2</b><small>yaxshi</small></button>
+      <button type="button" data-v="C1"><b>C1</b><small>ilg'or</small></button>
+      <button type="button" data-v="C2"><b>C2</b><small>mukammal</small></button>
+    </div>
+    <button type="button" class="sp-go" disabled>Darsni boshlash →</button>
+  </dialog>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>

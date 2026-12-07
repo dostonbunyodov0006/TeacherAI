@@ -1,0 +1,200 @@
+// "Uy ishi": the homework of each finished lesson — a reading text with questions, multiple-choice tests and a written
+// task. The list is grouped Bugun / Kecha / Oldingi; tests are graded on submit, the writing by the AI with feedback.
+import * as auth from './api.js';
+
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const SUBJECT = { english: 'English', russian: 'Русский' };
+const dayKey = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+
+export class HomeworkPanel {
+  #panel; #body; #title; #poll = 0; #openId = null;
+  onCount = (_pending) => {};       // sidebar badge
+  onClosed = () => {};
+
+  constructor(panel) {
+    this.#panel = panel;
+    this.#body = panel.querySelector('.hw-body');
+    this.#title = panel.querySelector('.hw-head h3');
+    panel.querySelector('.hw-close').onclick = () => this.close();
+    panel.querySelector('.hw-back').onclick = () => this.showList();
+  }
+
+  get isOpen() { return !this.#panel.hidden; }
+
+  async open() {
+    this.#panel.hidden = false;
+    this.#panel.closest('.stage')?.classList.add('with-homework');
+    await this.showList();
+  }
+
+  close() {
+    clearTimeout(this.#poll);
+    this.#panel.hidden = true;
+    this.#panel.closest('.stage')?.classList.remove('with-homework');
+    this.#openId = null;
+    this.onClosed();
+  }
+
+  /** Refresh the badge (pending = ready but not yet done); keeps polling while something is being prepared. */
+  async refreshCount() {
+    const list = await auth.api('/api/homework').catch(() => []);
+    this.onCount(list.filter((h) => h.state === 'ready').length);
+    if (list.some((h) => h.state === 'preparing')) { clearTimeout(this.#poll); this.#poll = setTimeout(() => this.#tick(), 3000); }
+    return list;
+  }
+
+  async #tick() {
+    const list = await this.refreshCount();
+    if (this.isOpen && !this.#openId) this.#renderList(list);
+    if (this.isOpen && this.#openId && list.find((h) => h.id === this.#openId)?.state !== 'preparing') this.openItem(this.#openId);
+  }
+
+  async showList() {
+    this.#openId = null;
+    this.#panel.classList.remove('detail');
+    this.#title.textContent = '📝 Uy ishi';
+    this.#body.replaceChildren(el('p', 'hw-muted', 'Yuklanmoqda…'));
+    this.#renderList(await this.refreshCount());
+  }
+
+  #renderList(list) {
+    if (!list.length) {
+      this.#body.replaceChildren(el('p', 'hw-muted',
+        "Hali uy ishi yo'q. Darsni o'tib, oxirida «🏁 Darsni yakunlash» tugmasini bosing — Teacher uy ishini shu yerga qo'yadi."));
+      return;
+    }
+    const today = dayKey(new Date()), yest = dayKey(new Date(Date.now() - 86_400_000));
+    const groups = [['Bugun', []], ['Kecha', []], ['Oldingi', []]];
+    for (const h of list) (dayKey(h.createdAt) === today ? groups[0] : dayKey(h.createdAt) === yest ? groups[1] : groups[2])[1].push(h);
+    const frag = document.createDocumentFragment();
+    for (const [name, items] of groups) {
+      if (!items.length) continue;
+      frag.append(el('div', 'hw-group', name));
+      for (const h of items) {
+        const b = el('button', `hw-item ${h.state}`);
+        b.type = 'button';
+        const t = el('div', 'hw-item-title', h.title);
+        const status = { preparing: '⏳ tayyorlanmoqda…', ready: '✍️ bajarilmagan', failed: '⚠️ tayyorlab bo\'lmadi', done: `✅ ${h.score}/100` }[h.state];
+        const m = el('div', 'hw-item-meta', `${SUBJECT[h.subject] ?? h.subject} · ${h.level ?? ''} · ${status}`);
+        b.append(t, m);
+        b.onclick = () => this.openItem(h.id);
+        frag.append(b);
+      }
+    }
+    this.#body.replaceChildren(frag);
+  }
+
+  async openItem(id) {
+    this.#openId = id;
+    this.#panel.classList.add('detail');
+    const h = await auth.api(`/api/homework/${id}`).catch(() => null);
+    if (!h || this.#openId !== id) return;
+    this.#title.textContent = h.title;
+    if (h.state === 'preparing') {
+      this.#body.replaceChildren(el('p', 'hw-muted', '⏳ Teacher uy ishini tayyorlayapti… (odatda 10–30 soniya)'));
+      this.refreshCount();
+      return;
+    }
+    if (h.state === 'failed') {
+      const p = el('div', 'hw-failed');
+      p.append(el('p', null, "⚠️ Uy ishini tayyorlab bo'lmadi (AI band yoki limit tugagan)."));
+      const retry = el('button', null, '🔄 Qayta tayyorlash');
+      retry.onclick = async () => { await auth.api(`/api/homework/${id}/retry`, { method: 'POST' }).catch(() => {}); this.openItem(id); };
+      p.append(retry);
+      this.#body.replaceChildren(p);
+      return;
+    }
+    this.#renderTask(h);
+  }
+
+  /** The task (or, when already done, the task with its results). */
+  #renderTask(h) {
+    const done = h.state === 'done';
+    const c = h.content, sol = h.solution, res = h.result, ans = h.answers;
+    const form = el('form', 'hw-form');
+    if (done && res) {
+      const s = el('div', `hw-score ${res.score >= 80 ? 'good' : res.score >= 50 ? 'mid' : 'low'}`);
+      s.append(el('b', null, `${res.score}/100`), el('span', null, res.score >= 80 ? ' Barakalla!' : res.score >= 50 ? ' Yomon emas — xatolarni ko\'ring.' : ' Mavzuni takrorlash kerak.'));
+      form.append(s);
+    }
+    const mcqBlock = (items, key, solItems, results, chosen) => {
+      const wrap = el('ol', 'hw-mcq');
+      items.forEach((q, i) => {
+        const li = el('li');
+        li.append(el('div', 'hw-q', q.q));
+        q.options.forEach((opt, j) => {
+          const lab = el('label', 'hw-opt');
+          const r = document.createElement('input');
+          r.type = 'radio'; r.name = `${key}-${i}`; r.value = String(j); r.disabled = done;
+          if (done && chosen?.[i] === j) r.checked = true;
+          lab.append(r, el('span', null, opt));
+          if (done && results) {
+            if (j === results[i]?.correct) lab.classList.add('right');
+            else if (chosen?.[i] === j) lab.classList.add('wrong');
+          }
+          li.append(lab);
+        });
+        if (done && results?.[i]) {
+          li.classList.add(results[i].ok ? 'ok' : 'bad');
+          if (!results[i].ok && results[i].explain) li.append(el('div', 'hw-explain', `💡 ${results[i].explain}`));
+        }
+        wrap.append(li);
+      });
+      return wrap;
+    };
+    if (c.reading) {
+      const sec = el('section', 'hw-sec');
+      sec.append(el('h4', null, `📖 O'qish: ${c.reading.title}`), el('div', 'hw-text', c.reading.text));
+      if (c.reading.questions.length) sec.append(mcqBlock(c.reading.questions, 'r', sol?.reading?.questions, res?.reading, ans?.reading));
+      form.append(sec);
+    }
+    if (c.tests.length) {
+      const sec = el('section', 'hw-sec');
+      sec.append(el('h4', null, `✅ Testlar (${c.tests.length} ta)`), mcqBlock(c.tests, 't', sol?.tests, res?.tests, ans?.tests));
+      form.append(sec);
+    }
+    c.writing.forEach((w, i) => {
+      const sec = el('section', 'hw-sec');
+      sec.append(el('h4', null, '✍️ Yozma topshiriq'), el('p', 'hw-task', w.task));
+      if (w.hint) sec.append(el('p', 'hw-hint', `Maslahat: ${w.hint}`));
+      const ta = el('textarea', 'hw-write');
+      ta.name = `w-${i}`; ta.rows = 6; ta.placeholder = 'Javobingizni shu yerga yozing…'; ta.disabled = done;
+      if (done) ta.value = ans?.writing?.[i] ?? '';
+      sec.append(ta);
+      const wr = res?.writing?.[i];
+      if (done && wr) {
+        const fb = el('div', 'hw-feedback');
+        fb.append(el('b', null, `Baho: ${wr.score}/100. `), el('span', null, wr.feedback));
+        if (wr.corrected) fb.append(el('div', 'hw-corrected', `To'g'ri varianti: ${wr.corrected}`));
+        sec.append(fb);
+      }
+      form.append(sec);
+    });
+    if (!done) {
+      const submit = el('button', 'hw-submit', '📤 Topshirish');
+      submit.type = 'submit';
+      const note = el('p', 'hw-muted', '');
+      form.append(submit, note);
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const pick = (key, n) => [...Array(n)].map((_, i) => { const r = form.querySelector(`input[name="${key}-${i}"]:checked`); return r ? Number(r.value) : null; });
+        const body = {
+          reading: c.reading ? pick('r', c.reading.questions.length) : [],
+          tests: pick('t', c.tests.length),
+          writing: c.writing.map((_, i) => form.querySelector(`[name="w-${i}"]`).value),
+        };
+        const empty = body.tests.filter((x) => x == null).length + body.reading.filter((x) => x == null).length;
+        if (empty && !submit.dataset.sure) { submit.dataset.sure = '1'; note.textContent = `${empty} ta savolga javob berilmagan. Baribir topshirish uchun yana bosing.`; return; }
+        submit.disabled = true; submit.textContent = '⏳ Tekshirilmoqda…';
+        note.textContent = c.writing.length ? 'Yozma ishni AI tekshiryapti — bir necha soniya.' : '';
+        try {
+          await auth.api(`/api/homework/${h.id}/submit`, { method: 'POST', body: JSON.stringify(body) });
+          this.refreshCount();
+          this.openItem(h.id);
+          this.#panel.querySelector('.hw-body').scrollTop = 0;
+        } catch { submit.disabled = false; submit.textContent = '📤 Topshirish'; note.textContent = 'Topshirib bo\'lmadi — qayta urining.'; }
+      };
+    }
+    this.#body.replaceChildren(form);
+  }
+}

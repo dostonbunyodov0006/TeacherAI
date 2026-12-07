@@ -19,6 +19,17 @@ Open http://localhost:5080 and log in as **doston** with the `Seed:Password` you
 Migrations run automatically at startup. `GET /api/health` shows which providers are active.
 
 
+## Language school (English · Русский)
+
+Teacher teaches only English and Russian. The student picks the language and a level (**0 dan** = A0, A1 … C2);
+each level has a fixed syllabus (`Services/Learning/Syllabus.cs`) and every lesson takes the next topic: explain
+(on the board) → examples → questions → mini-test. Anything off-topic is politely refused and the lesson goes on.
+
+**🏁 Darsni yakunlash** sums the lesson up and prepares the homework in the background (**📝 Uy ishi**, grouped
+Bugun / Kecha / Oldingi): a reading text with questions, 8 multiple-choice tests and a written task. Tests are graded
+instantly; the writing is graded by the AI with feedback and a corrected version. Correct answers are never sent
+to the browser before submission.
+
 ## Free "brain chain" (no Anthropic key needed)
 
 Teacher tries the brains in order and silently moves on when one is rate-limited, out of quota or down:

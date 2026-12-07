@@ -16,7 +16,7 @@ public record LlmLink(string Name, ILlmService Service, bool TrainsOnFreeTier = 
 ///   longer keep the student waiting.
 /// • Students under 16 get providers that train on free-tier chats last.
 /// </summary>
-public class ChainLlmService(IReadOnlyList<LlmLink> links, ILogger<ChainLlmService> log, TimeProvider? clock = null) : ILlmService
+public class ChainLlmService(IReadOnlyList<LlmLink> links, ILogger<ChainLlmService> log, TimeProvider? clock = null) : ILlmService, IJsonCompleter
 {
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly ConcurrentDictionary<string, DateTimeOffset> _restUntil = new();
@@ -95,6 +95,32 @@ public class ChainLlmService(IReadOnlyList<LlmLink> links, ILogger<ChainLlmServi
             log.LogInformation("LLM reply from {Name}: first token {First} ms, total {Total} ms, {Chunks} chunks",
                 winner.Link.Name, firstMs, winner.Clock.ElapsedMilliseconds, chunks);
         }
+    }
+
+    /// <summary>
+    /// Background JSON jobs (homework): the brains are tried one after another (no racing — nobody is waiting on a voice),
+    /// resting brains are skipped. Throws when none could answer.
+    /// </summary>
+    public async Task<string> CompleteJsonAsync(string system, string user, int maxTokens, CancellationToken ct)
+    {
+        Exception? last = null;
+        foreach (var link in links.Where(l => !l.IsFallback && l.Service is IJsonCompleter))
+        {
+            if (IsResting(link.Name)) continue;
+            try
+            {
+                var json = await ((IJsonCompleter)link.Service).CompleteJsonAsync(system, user, maxTokens, ct);
+                if (!string.IsNullOrWhiteSpace(json)) { log.LogInformation("LLM JSON job done by {Name}", link.Name); return json; }
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                last = ex;
+                var rest = RestFor(ex);
+                if (rest > TimeSpan.Zero) _restUntil[link.Name] = _clock.GetUtcNow() + rest;
+                log.LogWarning("LLM {Name} JSON job failed ({Error}); resting {Rest}", link.Name, Short(ex), rest);
+            }
+        }
+        throw new InvalidOperationException("Hech bir AI javob bera olmadi (limit yoki internet).", last);
     }
 
     /// <summary>Starts one brain and waits for its first token. Null = it failed (and now rests) or said nothing.</summary>

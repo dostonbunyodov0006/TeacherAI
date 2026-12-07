@@ -42,7 +42,7 @@ public class LlmProviderException(string provider, HttpStatusCode? status, strin
 /// token by token (Server-Sent Events) so the first sentence can be spoken before the answer is complete.
 /// The HttpClient comes from IHttpClientFactory on every call (fresh DNS, pooled sockets).
 /// </summary>
-public class OpenAiCompatibleLlmService(OpenAiCompatOptions o, IHttpClientFactory http) : ILlmService
+public class OpenAiCompatibleLlmService(OpenAiCompatOptions o, IHttpClientFactory http) : ILlmService, IJsonCompleter
 {
     public string Name => o.Name;
     public bool TrainsOnFreeTier => o.TrainsOnFreeTier;
@@ -111,6 +111,33 @@ public class OpenAiCompatibleLlmService(OpenAiCompatOptions o, IHttpClientFactor
         await using var stream = await res.Content.ReadAsStreamAsync(ct);
         using var reader = new StreamReader(stream, Encoding.UTF8);
         await foreach (var piece in ReadSse(reader, ct)) yield return piece;
+    }
+
+    /// <summary>A whole JSON object in one (non-streamed) call — for homework generation and grading.</summary>
+    public async Task<string> CompleteJsonAsync(string system, string user, int maxTokens, CancellationToken ct)
+    {
+        var body = new JsonObject
+        {
+            ["model"] = o.Model,
+            ["max_tokens"] = maxTokens,
+            ["response_format"] = new JsonObject { ["type"] = "json_object" },
+            ["messages"] = new JsonArray
+            {
+                new JsonObject { ["role"] = "system", ["content"] = system },
+                new JsonObject { ["role"] = "user", ["content"] = user },
+            },
+        };
+        if (!string.IsNullOrWhiteSpace(o.ReasoningEffort)) body["reasoning_effort"] = o.ReasoningEffort;
+        using var req = new HttpRequestMessage(HttpMethod.Post, o.BaseUrl.TrimEnd('/') + "/chat/completions")
+        {
+            Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
+        };
+        req.Headers.Authorization = new("Bearer", o.ApiKey);
+        using var res = await http.CreateClient("llm").SendAsync(req, ct);
+        var text = await res.Content.ReadAsStringAsync(ct);
+        if (!res.IsSuccessStatusCode) throw new LlmProviderException(o.Name, res.StatusCode, text.Length > 400 ? text[..400] : text);
+        using var doc = JsonDocument.Parse(text);
+        return doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? "";
     }
 
     /// <summary>Server-Sent Events → the text deltas (choices[0].delta.content). Ends at "data: [DONE]".</summary>

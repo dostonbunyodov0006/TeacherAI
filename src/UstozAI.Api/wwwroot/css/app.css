@@ -583,3 +583,72 @@ dialog.mic-test::backdrop { background: #04070dcc; backdrop-filter: blur(3px); }
 
 /* honeypot: off-screen for people (and screen readers), still "fillable" for naive bots */
 .hp { position: absolute !important; left: -10000px !important; top: auto; width: 1px; height: 1px; overflow: hidden; }
+
+/* ===== Language school: subject/level, end lesson, "Uy ishi" panel, first-run picker ===== */
+.sidebar .row2 { display: flex; gap: 8px; }
+.sidebar .row2 select { flex: 1; min-width: 0; }
+.hw-badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; display: inline-grid; place-items: center;
+  background: #ff7a45; color: #fff; font-size: 12px; font-weight: 700; }
+.hw-badge[hidden] { display: none; }
+.end-lesson { border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; white-space: nowrap;
+  background: linear-gradient(135deg, #22c58b, #1a9e70); color: #fff; border: 0; cursor: pointer; }
+.end-lesson:hover { filter: brightness(1.08); }
+
+.homework { flex: 1 1 460px; max-width: 620px; align-self: stretch; max-height: calc(100vh - 120px); display: flex; flex-direction: column;
+  background: var(--panel, #1e1f22); border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); border-radius: 16px; overflow: hidden; }
+.homework[hidden] { display: none; }
+.stage.with-homework .board:not([hidden]), .stage.with-homework .notebook:not([hidden]) { display: none; }
+.hw-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+.hw-head h3 { flex: 1; margin: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.homework:not(.detail) .hw-back { visibility: hidden; }
+.hw-body { flex: 1; overflow-y: auto; padding: 12px 14px 18px; }
+.hw-muted { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.hw-group { font-size: 12px; color: var(--muted); margin: 14px 2px 6px; text-transform: uppercase; letter-spacing: .04em; }
+.hw-item { display: block; width: 100%; text-align: left; margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; cursor: pointer;
+  background: color-mix(in srgb, var(--text) 5%, transparent); border: 1px solid var(--line); color: var(--text); }
+.hw-item:hover { border-color: color-mix(in srgb, var(--accent, #6aa0ff) 50%, transparent); }
+.hw-item.ready { border-left: 4px solid #ff7a45; }
+.hw-item.done { border-left: 4px solid #22c58b; }
+.hw-item-title { font-weight: 600; font-size: 14px; }
+.hw-item-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.hw-sec { margin: 0 0 18px; }
+.hw-sec h4 { margin: 4px 0 8px; font-size: 15px; }
+.hw-text { white-space: pre-wrap; line-height: 1.65; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--text) 4%, transparent); }
+.hw-mcq { padding-left: 22px; margin: 10px 0 0; display: grid; gap: 12px; }
+.hw-q { font-weight: 600; margin-bottom: 6px; }
+.hw-opt { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.hw-opt:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.hw-opt.right { background: #22c58b26; outline: 1px solid #22c58b88; }
+.hw-opt.wrong { background: #ff5a4a22; outline: 1px solid #ff5a4a88; }
+.hw-explain { font-size: 13px; color: var(--muted); margin: 4px 8px 0; }
+.hw-task { margin: 0 0 6px; } .hw-hint { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.hw-write { width: 100%; resize: vertical; padding: 10px 12px; border-radius: 10px; font: inherit; }
+.hw-feedback { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--text) 5%, transparent); font-size: 14px; line-height: 1.5; }
+.hw-corrected { margin-top: 6px; color: #8fe3bf; }
+.hw-submit { width: 100%; padding: 12px; border-radius: 12px; font-weight: 700; }
+.hw-score { display: flex; align-items: baseline; gap: 6px; padding: 12px 14px; border-radius: 12px; margin-bottom: 14px; font-size: 15px; }
+.hw-score b { font-size: 24px; }
+.hw-score.good { background: #22c58b22; } .hw-score.mid { background: #f0b42922; } .hw-score.low { background: #ff5a4a1c; }
+.hw-failed button { margin-top: 8px; }
+
+dialog.subject-picker { width: min(560px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 20px; padding: 22px;
+  background: var(--panel, #161d2c); color: var(--text); box-shadow: 0 30px 80px #000a; }
+dialog.subject-picker::backdrop { background: #04070dcc; backdrop-filter: blur(3px); }
+.subject-picker h3 { margin: 0 0 14px; font-size: 20px; } .subject-picker h4 { margin: 18px 0 10px; font-size: 15px; color: var(--muted); }
+.sp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sp-row.levels { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.sp-row button { display: grid; justify-items: center; gap: 2px; padding: 12px 8px; border-radius: 14px; font-size: 22px; cursor: pointer;
+  background: color-mix(in srgb, var(--text) 5%, transparent); border: 2px solid var(--line); color: var(--text); }
+.sp-row button b { font-size: 15px; } .sp-row button small { font-size: 11px; color: var(--muted); }
+.sp-row button.on { border-color: var(--accent, #6aa0ff); background: color-mix(in srgb, var(--accent, #6aa0ff) 18%, transparent); }
+.sp-go { width: 100%; margin-top: 18px; padding: 13px; border-radius: 14px; font-weight: 700; font-size: 15px; }
+.sp-go:disabled { opacity: .45; cursor: not-allowed; }
+
+/* fixes: radio buttons sit next to their text (the global input rule made them full-width); flag badges */
+.hw-opt { justify-content: flex-start; text-align: left; }
+.hw-opt input[type="radio"] { width: auto; flex: none; margin: 3px 0 0; padding: 0; accent-color: var(--accent, #6aa0ff); }
+.hw-opt span { flex: 1; }
+.sp-flag { font-style: normal; display: grid; place-items: center; width: 44px; height: 30px; border-radius: 8px; font-size: 14px;
+  font-weight: 800; letter-spacing: 1px; color: #fff; margin-bottom: 4px; }
+.sp-flag.en { background: linear-gradient(135deg, #1f4fa8, #c8102e); }
+.sp-flag.ru { background: linear-gradient(180deg, #ffffff 0 33%, #0039a6 33% 66%, #d52b1e 66%); color: #0b1220; text-shadow: 0 0 3px #fff; }

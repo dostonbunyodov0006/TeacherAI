@@ -78,6 +78,10 @@ public class UstozHub(ConversationPipeline pipeline, IServiceScopeFactory scopes
         Run(sessionId, null, null, new TurnOptions(Kind: "cutoff", ClientDurationMs: Math.Max(0, durationMs),
                                                    VoicedMs: Math.Max(0, voicedMs)), ct);
 
+    /// <summary>"Darsni yakunlash": Teacher sums up, the homework is prepared, the next lesson's topic is set.</summary>
+    public IAsyncEnumerable<TurnEvent> EndLesson(Guid? sessionId, CancellationToken ct) =>
+        Run(sessionId, null, null, new TurnOptions(Kind: "lesson_end"), ct);
+
     /// <summary>Ustoz reads the weekly report aloud, in persona.</summary>
     public IAsyncEnumerable<TurnEvent> WeeklyRoast(Guid? sessionId, CancellationToken ct) =>
         Run(sessionId, null, null, new TurnOptions(Kind: "weekly_report"), ct);

@@ -1,0 +1,75 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using UstozAI.Api.Auth;
+using UstozAI.Api.Data;
+using UstozAI.Api.Services.Learning;
+
+namespace UstozAI.Api.Endpoints;
+
+public record HomeworkListItem(Guid Id, string Title, string Subject, string? Level, DateTimeOffset CreatedAt,
+                               string State, int? Score, DateOnly DueDate);
+public record HomeworkDetail(Guid Id, string Title, string Subject, string? Level, DateTimeOffset CreatedAt, string State,
+                             HomeworkView? Content, HomeworkContent? Solution, HomeworkAnswers? Answers, HomeworkResult? Result);
+public record SetSubjectRequest(string Subject, string? Level);
+
+public static class HomeworkEndpoints
+{
+    /// <summary>preparing | ready | failed | done</summary>
+    private static string State(HomeworkTask h) =>
+        h.SubmittedAt is not null ? "done" : h.GenState == 1 ? "ready" : h.GenState == 2 ? "failed" : "preparing";
+
+    public static void MapHomework(this IEndpointRouteBuilder app)
+    {
+        var g = app.MapGroup("/api/homework").RequireAuthorization();
+
+        // "Uy ishi" list, newest first (the client groups it into Bugun / Kecha / Oldingi).
+        g.MapGet("/", async (HttpContext http, AppDbContext db, CancellationToken ct) =>
+        {
+            var uid = http.User.UserId();
+            var rows = await db.Homework.AsNoTracking().Where(h => h.UserId == uid && h.Topic != null)
+                .OrderByDescending(h => h.CreatedAt).Take(60).ToListAsync(ct);
+            return rows.Select(h => new HomeworkListItem(h.Id, h.Title, h.Subject, h.Level, h.CreatedAt, State(h), h.Score, h.DueDate));
+        });
+
+        // One homework. Before submission the correct answers are NOT included; after it, the full solution + result.
+        g.MapGet("/{id:guid}", async (Guid id, HttpContext http, AppDbContext db, CancellationToken ct) =>
+        {
+            var uid = http.User.UserId();
+            var h = await db.Homework.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.UserId == uid, ct);
+            if (h is null) return Results.NotFound();
+            var content = h.ContentJson is null ? null : JsonSerializer.Deserialize<HomeworkContent>(h.ContentJson, HomeworkService.Json);
+            var done = h.SubmittedAt is not null;
+            return Results.Ok(new HomeworkDetail(h.Id, h.Title, h.Subject, h.Level, h.CreatedAt, State(h),
+                content is null ? null : HomeworkService.PublicView(content),
+                done ? content : null,
+                done && h.AnswersJson is not null ? JsonSerializer.Deserialize<HomeworkAnswers>(h.AnswersJson, HomeworkService.Json) : null,
+                done && h.ResultJson is not null ? JsonSerializer.Deserialize<HomeworkResult>(h.ResultJson, HomeworkService.Json) : null));
+        });
+
+        g.MapPost("/{id:guid}/submit", async (Guid id, HomeworkAnswers answers, HttpContext http, HomeworkService svc, CancellationToken ct) =>
+            await svc.SubmitAsync(http.User.UserId(), id, answers, ct) is { } r ? Results.Ok(r) : Results.Conflict("Topshirib bo'lmaydi"));
+
+        g.MapPost("/{id:guid}/retry", async (Guid id, HttpContext http, HomeworkService svc, CancellationToken ct) =>
+            await svc.RetryAsync(http.User.UserId(), id, ct) ? Results.Accepted() : Results.Conflict());
+
+        // Which language to learn and from which level ("0 dan" = A0).
+        app.MapPut("/api/mentor/subject", async (SetSubjectRequest req, HttpContext http, AppDbContext db, CancellationToken ct) =>
+        {
+            var subject = (req.Subject ?? "").Trim().ToLowerInvariant();
+            if (!Syllabus.IsSubject(subject)) return Results.BadRequest("subject must be english | russian");
+            if (req.Level is not null && !Syllabus.IsLevel(req.Level)) return Results.BadRequest("level must be A0..C2");
+            var uid = http.User.UserId();
+            var pref = await db.Preferences.FindAsync([uid], ct);
+            if (pref is null) { pref = new UserPreference { UserId = uid }; db.Preferences.Add(pref); }
+            pref.ActiveSubject = subject;
+            var row = await db.Progress.FirstOrDefaultAsync(p => p.UserId == uid && p.Subject == subject, ct);
+            if (row is null) { row = new StudentProgress { UserId = uid, Subject = subject }; db.Progress.Add(row); }
+            if (req.Level is not null && req.Level != row.Level) { row.Level = req.Level; row.LessonIndex = 0; }   // new level → its first topic
+            row.Level ??= "A0";
+            row.UpdatedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { subject, level = row.Level, topic = Syllabus.Topic(subject, row.Level, row.LessonIndex),
+                                    lesson = row.LessonIndex + 1, total = Syllabus.TopicsFor(subject, row.Level).Count });
+        }).RequireAuthorization();
+    }
+}

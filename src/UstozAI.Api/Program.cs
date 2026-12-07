@@ -170,6 +170,11 @@ if (imageOpts.Enabled)
 else builder.Services.AddSingleton<IImageGenerator, ClientFilterImageGenerator>();
 
 builder.Services.AddSingleton<UserTurnGate>();
+// "Uy ishi": generated in the background by the same free brains, graded on submission
+builder.Services.AddSingleton<IJsonCompleter>(sp => sp.GetRequiredService<ChainLlmService>());
+builder.Services.AddSingleton<HomeworkQueue>();
+builder.Services.AddScoped<HomeworkService>();
+builder.Services.AddHostedService<HomeworkWorker>();
 builder.Services.AddSingleton<ConversationPipeline>();
 
 var app = builder.Build();
@@ -200,6 +205,7 @@ app.MapMentor();
 app.MapAnalytics();
 app.MapMedia();
 app.MapNotebooks();
+app.MapHomework();
 app.MapHub<UstozHub>("/hubs/ustoz");
 // Dev aid: the exact JSON schema the LLM is constrained to (contract v2). Docs: docs/realtime-contract.md
 if (app.Environment.IsDevelopment())

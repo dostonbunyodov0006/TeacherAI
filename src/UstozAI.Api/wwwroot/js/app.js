@@ -15,6 +15,7 @@ import { renderVariations } from './imagefx.js';
 import { QuizTimer } from './quiz.js';
 import { NotebookPanel } from './notebook.js';
 import { MicTest } from './mictest.js';
+import { HomeworkPanel } from './homework.js';
 
 const $ = (id) => document.getElementById(id);
 const STATUS = {
@@ -29,6 +30,8 @@ const EMOTION_LABEL = { encouraging: 'ruhlantirish', explaining: 'tushuntirish',
 
 let avatar, player, recorder, hub, sidebar, mentor, stage, board, quiz, attachments, language = 'uz-UZ';
 let notebook;
+let homework;
+let activeSubject = null;      // 'english' | 'russian' — the language being learned
 let lastUserBubble = null;
 let listener = null;
 let turnStartedAt = 0;          // Space released → first audio (shown as ⚡ latency)
@@ -125,6 +128,7 @@ $('gender-chips').addEventListener('click', (e) => {
 
 async function enterApp(user) {
   onboardingStep = user.onboardingStep ?? 4;
+  activeSubject = user.activeSubject ?? null;
   $('login-view').hidden = true;
   $('app-view').hidden = false;
   language = user.language;
@@ -191,6 +195,10 @@ async function enterApp(user) {
     fetchNotebooks: () => auth.api('/api/notebooks'),
     onOpenNotebook: (id) => notebook.open(id).then(() => sidebar.setActiveNotebook(id)),
   });
+  homework = new HomeworkPanel($('homework'));
+  homework.onCount = (n) => { $('hw-badge').hidden = !n; $('hw-badge').textContent = n; $('hw-count').textContent = n; };
+  homework.refreshCount();
+  if (!activeSubject) setTimeout(openSubjectPicker, 600);    // first lesson: which language, which level
   notebook = new NotebookPanel($('notebook'));
   notebook.onSaved = () => sidebar.refreshNotebooks();
   notebook.onClosed = () => { sidebar.setActiveNotebook(null); };
@@ -509,6 +517,10 @@ function onEvent(ev) {
       }
       scrollChat();
       break;
+    case 'homework':
+      sysMsg("📝 Uy ishi tayyorlanmoqda — bir necha soniyada chap paneldagi «Uy ishi» bo'limida paydo bo'ladi.");
+      homework.refreshCount();
+      break;
     case 'done':
       active.messageCount += 2;
       renderHeader();
@@ -527,40 +539,62 @@ async function loadMentor() {
   const p = await auth.api('/api/mentor').catch(() => null);
   if (!p) return;
   mentor.setRage(p.angerLevel);
-  const en = p.progress.find((x) => x.subject === 'english');
-  $('level-chip').textContent = `Daraja: ${en?.level ?? '—'}${en?.ieltsEstimate ? ` · IELTS ≈ ${en.ieltsEstimate}` : ''}`;
-  $('level-select').value = en?.level ?? '';
+  const en = p.progress.find((x) => x.subject === (activeSubject ?? 'english'));
+  const subjName = { english: 'English', russian: 'Русский' }[activeSubject] ?? '';
+  $('level-chip').textContent = `${subjName ? subjName + ' · ' : ''}Daraja: ${en?.level === 'A0' ? '0 dan' : en?.level ?? '—'}`;
+  $('subject-select').value = activeSubject ?? '';
+  $('level-select').value = en?.level ?? 'A0';
   player.levelRate = LEVEL_RATE[en?.level] ?? 1;
   $('style-select').value = p.style;
   applyStyle(p.style, false);
-  const pending = p.homework.filter((h) => h.status === 'Pending');
-  $('hw-count').textContent = pending.length;
-  $('hw-list').replaceChildren(...(p.homework.length ? p.homework : [null]).map((h) => {
-    const li = document.createElement('li');
-    if (!h) { li.textContent = 'Hali uy vazifasi yo\'q.'; return li; }
-    li.className = h.status;
-    const t = document.createElement('div'); t.className = 'hw-title'; t.textContent = h.title;
-    const m = document.createElement('div'); m.className = 'hw-meta';
-    m.textContent = [`muddat: ${h.dueDate}`, h.missedCheckins ? `${h.missedCheckins} marta qilinmagan` : '',
-                     h.teacherFeedback ? `Teacher: ${h.teacherFeedback}` : ''].filter(Boolean).join(' · ');
-    li.append(t, m);
-    return li;
-  }));
 }
-$('hw-toggle').onclick = () => {
-  const open = $('hw-list').hidden;
-  $('hw-list').hidden = !open;
-  $('hw-toggle').setAttribute('aria-expanded', String(open));
-};
-$('level-select').onchange = async (e) => {
-  player.levelRate = LEVEL_RATE[e.target.value] ?? 1;
-  if (LEVEL_LINE[e.target.value]) {
-    interrupt(); player.unlock(); avatar.setState('speaking'); avatar.setEmotion('teaching');
-    player.enqueue({ text: LEVEL_LINE[e.target.value], speech: {}, segment: { index: 0, type: 'speech', emotion: 'teaching', intensity: 1, firstOfSegment: true } }, 'uz-UZ');
-  }
-  if (!e.target.value) return;
-  await auth.api('/api/mentor/progress/english', { method: 'PUT', body: JSON.stringify({ level: e.target.value }) });
+$('hw-toggle').onclick = () => { sidebar.closeMobile?.(); homework.open(); };
+$('homework-open').onclick = () => { sidebar.closeMobile(); homework.open(); };
+/** Save the language + level; Teacher announces the change. */
+async function chooseSubject(subject, level, speak = true) {
+  const r = await auth.api('/api/mentor/subject', { method: 'PUT', body: JSON.stringify({ subject, level }) }).catch(() => null);
+  if (!r) { sysMsg("Saqlab bo'lmadi — qayta urinib ko'ring.", 'error'); return; }
+  activeSubject = r.subject;
+  player.levelRate = LEVEL_RATE[r.level] ?? 1;
   loadMentor();
+  if (!speak) return;
+  const name = r.subject === 'russian' ? 'rus tili' : 'ingliz tili';
+  const text = `Ajoyib! ${name}, ${r.level === 'A0' ? "noldan" : r.level + ' daraja'}. Bugungi ${r.lesson}-dars mavzusi: ${r.topic}. Qani, boshladik — salom deng!`;
+  interrupt(); player.unlock(); avatar.setState('speaking'); avatar.setEmotion('teaching');
+  player.enqueue({ text, speech: {}, segment: { index: 0, type: 'speech', emotion: 'teaching', intensity: 1, firstOfSegment: true } }, 'uz-UZ');
+  sysMsg(`📚 ${name} · ${r.level === 'A0' ? '0 dan' : r.level} · ${r.lesson}/${r.total}-dars: ${r.topic}`);
+}
+$('level-select').onchange = (e) => {
+  if (!activeSubject) { openSubjectPicker(); return; }
+  chooseSubject(activeSubject, e.target.value);
+};
+$('subject-select').onchange = (e) => chooseSubject(e.target.value, null);
+
+// First lesson: a friendly picker instead of a form.
+function openSubjectPicker() {
+  const dlg = $('subject-picker');
+  if (dlg.open) return;
+  const pick = { subject: activeSubject, level: null };
+  const sync = () => {
+    dlg.querySelectorAll('.sp-row button').forEach((b) => b.classList.toggle('on', pick[b.closest('.sp-row').dataset.k] === b.dataset.v));
+    dlg.querySelector('.sp-go').disabled = !(pick.subject && pick.level);
+  };
+  dlg.querySelectorAll('.sp-row button').forEach((b) => { b.onclick = () => { pick[b.closest('.sp-row').dataset.k] = b.dataset.v; sync(); }; });
+  dlg.querySelector('.sp-go').onclick = async () => { dlg.close(); document.body.classList.remove('modal-open'); await chooseSubject(pick.subject, pick.level); };
+  dlg.onclose = () => document.body.classList.remove('modal-open');
+  sync();
+  document.body.classList.add('modal-open');
+  dlg.showModal();
+}
+
+// "Darsni yakunlash": Teacher sums up and the homework is prepared.
+$('end-lesson').onclick = () => {
+  if (!activeSubject) { openSubjectPicker(); return; }
+  interrupt(); player.unlock();
+  turnStartedAt = performance.now();
+  bubble('user', '🏁 Darsni yakunlash', { createdAt: new Date().toISOString() });
+  setState('thinking');
+  runTurn('EndLesson');
 };
 // ---------------- Style & level: Teacher really changes (face, room, voice, words) ----------------
 const STYLE_LINE = {

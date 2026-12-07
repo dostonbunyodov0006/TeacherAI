@@ -25,6 +25,12 @@ public record LlmContext(string Language, DateOnly SessionDate, DateOnly Today, 
                          bool Minor = false);
 
 /// <summary>Streams the mentor's reply as raw JSON text deltas (schema: Services/Mentor/MentorReply.cs).</summary>
+/// <summary>One JSON answer for a background job (homework generation / grading), not the Teacher voice reply.</summary>
+public interface IJsonCompleter
+{
+    Task<string> CompleteJsonAsync(string system, string user, int maxTokens, CancellationToken ct);
+}
+
 public interface ILlmService
 {
     IAsyncEnumerable<string> StreamReplyAsync(IReadOnlyList<ChatTurn> history, LlmContext context, CancellationToken ct);

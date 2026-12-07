@@ -116,6 +116,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Subject).HasMaxLength(32);
             e.Property(x => x.TeacherFeedback).HasMaxLength(2000);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Level).HasMaxLength(8);
+            e.Property(x => x.Topic).HasMaxLength(200);
+            e.HasIndex(x => new { x.UserId, x.CreatedAt });            // "Uy ishi" list: newest first
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Session).WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.SetNull);
         });

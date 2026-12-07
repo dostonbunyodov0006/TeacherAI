@@ -11,6 +11,9 @@ public class StudentProgress
     public decimal? IeltsEstimate { get; set; }           // realistic band estimate (english only)
     public decimal? TargetIelts { get; set; }             // what the student says they want
     public string? Notes { get; set; }                    // mentor's running notes: weak spots, habits
+    /// <summary>Position in the syllabus of <see cref="Level"/> (0-based); advances when a lesson is finished.</summary>
+    public int LessonIndex { get; set; }
+    public int LessonsCompleted { get; set; }
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
     public User User { get; set; } = null!;
 }
@@ -44,6 +47,18 @@ public class HomeworkTask
     public int MissedCheckins { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? ResolvedAt { get; set; }
+
+    // ---- "Uy ishi" (structured homework: reading + multiple-choice tests + writing), see HomeworkService ----
+    public string? Level { get; set; }
+    public string? Topic { get; set; }
+    /// <summary>0 = being prepared, 1 = ready, 2 = generation failed (can be retried).</summary>
+    public int GenState { get; set; }
+    public string? ContentJson { get; set; }              // includes the correct answers — never sent before submission
+    public string? AnswersJson { get; set; }
+    public string? ResultJson { get; set; }
+    public int? Score { get; set; }                       // 0..100
+    public DateTimeOffset? SubmittedAt { get; set; }
+
     public User User { get; set; } = null!;
     public ConversationSession? Session { get; set; }
 }

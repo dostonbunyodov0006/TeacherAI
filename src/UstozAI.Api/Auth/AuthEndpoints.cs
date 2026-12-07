@@ -10,7 +10,8 @@ public record RegisterRequest(string? Name, string? Username, string? Password, 
 public record ProfileRequest(string? Gender);
 public record AuthResponse(string AccessToken, DateTimeOffset ExpiresAt, UserDto User);
 public record UserDto(Guid Id, string Username, string DisplayName, string Language, string Voice,
-                      string? Gender = null, int? Age = null, string? City = null, int OnboardingStep = 0);
+                      string? Gender = null, int? Age = null, string? City = null, int OnboardingStep = 0,
+                      string? ActiveSubject = null);
 
 public static class AuthEndpoints
 {
@@ -152,5 +153,6 @@ public static class AuthEndpoints
     }
 
     private static UserDto ToDto(User u) => new(u.Id, u.Username, u.DisplayName,
-        u.Preference?.Language ?? "uz-UZ", u.Preference?.Voice ?? "uz-UZ-SardorNeural", u.Gender, u.Age, u.City, u.OnboardingStep);
+        u.Preference?.Language ?? "uz-UZ", u.Preference?.Voice ?? "uz-UZ-SardorNeural", u.Gender, u.Age, u.City, u.OnboardingStep,
+        u.Preference?.ActiveSubject);
 }

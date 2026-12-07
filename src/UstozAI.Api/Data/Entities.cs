@@ -34,6 +34,8 @@ public class UserPreference
     public string TimeZone { get; set; } = "Asia/Tashkent";
     /// <summary>"soft" = polite tutor; "strict" = blunt, sarcastic, may swear when provoked (anger >= 8).</summary>
     public string MentorStyle { get; set; } = "strict";
+    /// <summary>The language being learned: "english" | "russian". Null = not chosen yet (the app asks).</summary>
+    public string? ActiveSubject { get; set; }
     public User User { get; set; } = null!;
 }
 

@@ -130,6 +130,12 @@ namespace UstozAI.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AnswersJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContentJson")
+                        .HasColumnType("text");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -141,11 +147,24 @@ namespace UstozAI.Api.Data.Migrations
                     b.Property<DateOnly>("DueDate")
                         .HasColumnType("date");
 
+                    b.Property<int>("GenState")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Level")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
                     b.Property<int>("MissedCheckins")
                         .HasColumnType("integer");
 
                     b.Property<DateTimeOffset?>("ResolvedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ResultJson")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("Score")
+                        .HasColumnType("integer");
 
                     b.Property<Guid?>("SessionId")
                         .HasColumnType("uuid");
@@ -160,6 +179,9 @@ namespace UstozAI.Api.Data.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("TeacherFeedback")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
@@ -169,12 +191,18 @@ namespace UstozAI.Api.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("Topic")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
                     b.HasIndex("SessionId");
+
+                    b.HasIndex("UserId", "CreatedAt");
 
                     b.HasIndex("UserId", "Status", "DueDate");
 
@@ -480,6 +508,12 @@ namespace UstozAI.Api.Data.Migrations
                         .HasPrecision(3, 1)
                         .HasColumnType("numeric(3,1)");
 
+                    b.Property<int>("LessonIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("LessonsCompleted")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Level")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
@@ -613,6 +647,9 @@ namespace UstozAI.Api.Data.Migrations
                 {
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("ActiveSubject")
+                        .HasColumnType("text");
 
                     b.Property<string>("AvatarId")
                         .IsRequired()
