@@ -375,6 +375,7 @@ export class BodyDirector {
     this.#closeRect = { x: w.left - c.left, y: w.top - c.top, w: w.width, h: w.height };
     this.#mixTarget = 1;
     this.#card.classList.add('wide');
+    this.#card.querySelector('.scene .room')?.setAttribute('preserveAspectRatio', 'xMidYMax slice');   // floor matches the puppet
   }
 
   /** Pour from the choynak until the piala is full, put the pot back, then take the piala and sip. */
@@ -430,7 +431,10 @@ export class BodyDirector {
     this.#svg.style.opacity = this.#mix.toFixed(3);
     this.#front.style.opacity = this.#mix.toFixed(3);
     if (this.#mix > 0.001) this.#draw(performance.now() / 1000);
-    else if (this.#card.classList.contains('wide')) { this.#card.classList.remove('wide'); this.#wrap.removeAttribute('style'); }
+    else if (this.#card.classList.contains('wide')) {
+      this.#card.classList.remove('wide'); this.#wrap.removeAttribute('style');
+      this.#card.querySelector('.scene .room')?.setAttribute('preserveAspectRatio', 'xMidYMid slice');   // close-up: keep the chalkboard in view
+    }
     requestAnimationFrame(this.#tick);
   };
 

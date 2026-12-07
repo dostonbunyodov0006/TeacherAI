@@ -2,7 +2,7 @@
 // being written, and pulses highlight words at the moment Ustoz says them.
 
 const TYPE_LABEL = { grammar: 'Grammatika', vocabulary: "Lug'at", code: 'Kod', quiz: 'Viktorina', report: 'Haftalik hisobot',
-  image: 'Rasm' };
+  image: 'Rasm', empty: 'Doska' };
 
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

@@ -137,9 +137,8 @@ async function enterApp(user) {
   player.onVoiceNote = (note, name) => {
     try { if (localStorage.getItem('ustoz.voiceNote.' + note)) return; localStorage.setItem('ustoz.voiceNote.' + note, '1'); } catch { /* ignore */ }
     sysMsg({
-    'uz-via-ru': `🔊 Bu brauzerda o'zbekcha ovoz yo'q, shuning uchun Teacher o'zbekchani ruscha ovoz bilan o'qiydi (${name}). ` +
-                 "Haqiqiy o'zbek ovozi (Sardor) uchun saytni Microsoft Edge'da oching — bepul.",
-    'uz-via-tr': `🔊 O'zbekcha ovoz yo'q — turkcha ovoz bilan o'qilyapti (${name}). Yaxshiroq ovoz uchun Microsoft Edge'da oching.`,
+    'uz-via-ru': "🔊 Bu brauzerda o'zbek ovozi yo'q — o'zbekcha gaplar ruscha talaffuz bilan o'qiladi.",
+    'uz-via-tr': "🔊 Bu brauzerda o'zbek ovozi yo'q — o'zbekcha gaplar turkcha talaffuz bilan o'qiladi.",
     'no-voices': "🔇 Bu brauzerda birorta ham ovoz topilmadi — Teacher faqat yozuv bilan javob beradi. Chrome yoki Edge'da oching.",
     'other-voice': `🔊 Bu til uchun ovoz yo'q — boshqa ovoz ishlatilyapti (${name}).`,
   }[note] ?? note);
@@ -287,9 +286,13 @@ function renderHeader() {
   const today = sidebar.today ?? localISO();
   $('chat-date').textContent = longDate(active.date);
   $('resume-badge').hidden = active.isToday;
-  $('day-title').textContent = active.isToday
-    ? 'Bugungi dars'
-    : `${shortDate(active.date, today)} suhbati — davom ettirilmoqda`;
+  $('day-title').textContent = active.isToday ? '' : `${shortDate(active.date, today)} suhbati`;
+  const chalk = document.getElementById('chalk-date');
+  if (chalk) {
+    const [y, m, d] = String(active.date).split('-').map(Number);
+    const months = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+    chalk.textContent = d && m ? `${d}-${months[m - 1]}` : '';
+  }
 }
 
 /** Tab left open past midnight on "today" → move to the new day before the next turn. */
@@ -715,6 +718,10 @@ $('weekly-report').onclick = async () => {
 // ---------------- Board / mic language ----------------
 $('board-toggle').onclick = () => {
   if (board.visible) { board.hide(); return; }
+  if (!$('board').querySelector('.board-body').childElementCount)
+    board.show({ type: 'empty', title: "Hozircha yozuv yo'q",
+      markdownBody: "Teacher dars davomida yangi so'zlar, qoidalar va misollarni shu yerga yozadi. " +
+        "Masalan, «Doskaga yozib tushuntiring» deb so'rang." }, { animate: false });
   $('board').hidden = false;
   $('board').closest('.stage').classList.add('with-board');
 };

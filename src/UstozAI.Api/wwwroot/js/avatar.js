@@ -229,12 +229,12 @@ const SVG = `
       <g clip-path="url(#rb-eye-clip-l)">
         <g id="iris-l" class="pupil"><circle cx="146" cy="192" r="23" fill="url(#rbIris)"/><circle class="pupil-core" cx="146" cy="192" r="11" fill="#000"/>
           <circle cx="158" cy="178" r="12" fill="#fff"/><circle cx="135" cy="205" r="5" fill="#fff" opacity=".85"/><circle cx="160" cy="203" r="2.6" fill="#fff" opacity=".7"/></g>
-        <path id="lid-top-l" fill="#4a5058"/><path id="lid-low-l" fill="#4a5058"/>
+        <path id="lid-top-l" class="lid" fill="#20242b" stroke="#9fb4c8" stroke-width="3" stroke-linejoin="round"/><path id="lid-low-l" class="lid" fill="#20242b" stroke="#9fb4c8" stroke-width="3" stroke-linejoin="round"/>
       </g>
       <g clip-path="url(#rb-eye-clip-r)">
         <g id="iris-r" class="pupil"><circle cx="254" cy="192" r="23" fill="url(#rbIris)"/><circle class="pupil-core" cx="254" cy="192" r="11" fill="#000"/>
           <circle cx="266" cy="178" r="12" fill="#fff"/><circle cx="243" cy="205" r="5" fill="#fff" opacity=".85"/><circle cx="268" cy="203" r="2.6" fill="#fff" opacity=".7"/></g>
-        <path id="lid-top-r" fill="#4a5058"/><path id="lid-low-r" fill="#4a5058"/>
+        <path id="lid-top-r" class="lid" fill="#20242b" stroke="#9fb4c8" stroke-width="3" stroke-linejoin="round"/><path id="lid-low-r" class="lid" fill="#20242b" stroke="#9fb4c8" stroke-width="3" stroke-linejoin="round"/>
       </g>
       <!-- mouth: a small dark opening with "voice bars", a smile line when closed -->
       <path id="mouth-inner" fill="#1c2026"/>

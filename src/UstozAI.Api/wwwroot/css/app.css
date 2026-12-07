@@ -707,3 +707,73 @@ dialog.subject-picker::backdrop { background: #04070dcc; backdrop-filter: blur(3
   .subject-picker { max-height: 92vh; overflow: auto; }
 }
 .lesson-chips button:disabled, .end-lesson:disabled { opacity: .5; cursor: default; }
+
+/* ===== Classroom pass (2026-12-07): real classroom behind Teacher, calmer UI ===== */
+/* the chalkboard must stay readable: only a hint of depth, no sepia */
+.call-card:not(.wide) .scene .room { filter: blur(1.1px) brightness(.97) saturate(.95); }
+.call-card[data-style="soft"]:not(.wide) .scene .room { filter: blur(1.1px) brightness(1.05) saturate(1.05); }
+.call-card[data-style="savage"]:not(.wide) .scene .room { filter: blur(1.1px) brightness(.85) contrast(1.05); }
+.call-card { background: linear-gradient(180deg, #6f7b6a 0%, #56614f 70%, #3e2c1c 100%); }
+.scene .dust { display: none; }
+/* no fire behind a teacher: anger shows on the face, the eye colour and a warm halo only */
+.rage-aura { display: none !important; }
+.avatar-wrap[data-tremor="true"] #avatar { animation: none; }
+
+/* top bar: lesson title lives on the card, the bar stays tidy */
+.day-title:empty { visibility: hidden; }
+.stage-bar .icon { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--line); font-size: 17px; }
+.stage-bar .end-lesson { box-shadow: 0 4px 14px #0004; }
+.call-card .topic-pill { background: #0b1220e0; border-color: #ffffff22; padding: 6px 14px; font-weight: 600; box-shadow: 0 6px 20px #0006; }
+.nameplate { background: #0b1220e0; }
+
+/* sidebar: captions for the settings, no duplicate "Uy ishi" in the chat strip */
+.sb-cap { font-size: 11px; color: var(--muted); padding: 4px 4px 0; text-transform: uppercase; letter-spacing: .05em; }
+.sidebar-foot { gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+#hw-toggle { display: none; }
+.app.sb-collapsed .sidebar .nav-item { justify-content: center; padding: 10px 0; position: relative; }
+.app.sb-collapsed .hw-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; font-size: 11px; padding: 0 5px; margin: 0; }
+
+/* dark, thin scrollbars everywhere (no bright white bars) */
+* { scrollbar-width: thin; scrollbar-color: #33405c transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #33405c; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #46557a; }
+
+/* board: a real classroom board, big readable writing even for one short line */
+.board { background: #fbf8ef; box-shadow: 0 18px 50px #0008, inset 0 0 0 10px #a27148, inset 0 0 0 12px #6e4a2c; }
+.board-head { padding: 20px 24px 8px; border-bottom: 1px dashed #0000001a; }
+.board-title { font-size: 20px; }
+.board-body { font-size: 19px; line-height: 1.75; padding: 12px 28px 26px; }
+.board-body mark { background: #ffe58a; }
+
+/* chat: calmer bubbles, readable meta */
+.chat-head { padding: 12px 16px; }
+.msg { font-size: 14.5px; }
+.msg.assistant { background: #1a2338; }
+.msg .meta { opacity: .55; }
+.lesson-chips { padding: 8px 12px 2px; }
+.lesson-chips button { font-size: 12.5px; }
+.composer input { border-radius: 14px; padding: 11px 14px; }
+@media (max-width: 720px) { .stage-bar .icon { width: 32px; height: 32px; font-size: 15px; } }
+.board[data-type="empty"] .board-badge { background: #8a6a4a; }
+.board[data-type="empty"] .board-body { color: #5b6475; font-family: inherit; font-size: 16px; }
+.sidebar-foot select { padding: 8px 10px; font-size: 13.5px; }
+.sb-actions .nav-item { justify-content: center; padding: 8px 10px !important; }
+.sb-actions #logout { padding: 8px 10px; font-size: 13.5px; }
+
+/* desktop: the whole app fits the window — nothing below the fold, panels scroll inside */
+@media (min-width: 1001px) {
+  .app { height: 100vh; grid-template-rows: minmax(0, 100vh); overflow: hidden; }
+  .stage, .chat, .sidebar { min-height: 0; max-height: 100vh; }
+  .stage { overflow: hidden; }
+  .call-card { height: min(calc(100vh - 230px), 640px); min-height: 280px; }
+  .talk-bar { margin-top: 10px; gap: 6px; }
+  .wave { height: 34px; }
+  .board, .notebook, .homework { max-height: calc(100vh - 90px); }
+}
+/* subtitles sit low, over the body — never over the face; the nameplate steps aside while they show */
+.call-card .caption { bottom: 14px; font-size: 15.5px; line-height: 1.4; padding: 7px 14px; background: #0b1220d9; }
+.nameplate { transition: opacity .2s; }
+.call-card:has(.caption:not(:empty)) .nameplate { opacity: 0; }
