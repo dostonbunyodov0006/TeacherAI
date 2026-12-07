@@ -1,4 +1,3 @@
-import { paintHair } from './hair.js';
 // "Ustoz" bust avatar — procedural SVG on a blendshape-like rig.
 //
 // Layers, evaluated every frame:
@@ -126,243 +125,133 @@ const envelope = (p) => (p < 0.18 ? Math.max(0, p / 0.18) : p > 0.7 ? Math.max(0
 const ease = (x) => x * x * (3 - 2 * x);
 
 const SVG = `
-<svg viewBox="0 0 400 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Teacher">
+<svg viewBox="0 0 400 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Teacher — robot ustoz">
   <defs>
-    <radialGradient id="skin" gradientUnits="userSpaceOnUse" cx="186" cy="176" r="196">
-      <stop offset="0" stop-color="#f3caa8"/><stop offset=".55" stop-color="#e2aa84"/><stop offset="1" stop-color="#c58862"/>
+    <radialGradient id="rbShell" cx="38%" cy="30%" r="78%">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eef1f5"/><stop offset=".85" stop-color="#cfd5de"/><stop offset="1" stop-color="#aeb6c3"/>
     </radialGradient>
-    <linearGradient id="shadeR" x1="0" y1="0" x2="1" y2="0">
-      <stop offset=".52" stop-color="#6e341c" stop-opacity="0"/><stop offset="1" stop-color="#6e341c" stop-opacity=".34"/>
+    <radialGradient id="rbBody" cx="40%" cy="25%" r="85%">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e9edf2"/><stop offset="1" stop-color="#b9c1cc"/>
+    </radialGradient>
+    <linearGradient id="rbArm" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c3cad4"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#b3bbc6"/>
     </linearGradient>
-    <radialGradient id="jawShade" cx="50%" cy="100%" r="60%">
-      <stop offset="0" stop-color="#7a3e24" stop-opacity=".32"/><stop offset="1" stop-color="#7a3e24" stop-opacity="0"/>
+    <radialGradient id="rbDark" cx="35%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#5b616c"/><stop offset=".6" stop-color="#2f343c"/><stop offset="1" stop-color="#16191e"/>
     </radialGradient>
-    <radialGradient id="softHi" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#fff4ea" stop-opacity=".55"/><stop offset="1" stop-color="#fff4ea" stop-opacity="0"/>
+    <radialGradient id="rbSocket" cx="50%" cy="45%" r="55%">
+      <stop offset=".72" stop-color="#3a3f47"/><stop offset=".9" stop-color="#23272e"/><stop offset="1" stop-color="#15181c"/>
     </radialGradient>
-    <radialGradient id="softSh" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#8a4a30" stop-opacity=".35"/><stop offset="1" stop-color="#8a4a30" stop-opacity="0"/>
+    <radialGradient id="rbEye" cx="42%" cy="38%" r="65%">
+      <stop offset="0" stop-color="#1d2733"/><stop offset=".7" stop-color="#090c11"/><stop offset="1" stop-color="#000"/>
     </radialGradient>
-    <radialGradient id="stubble" cx="50%" cy="40%" r="60%">
-      <stop offset="0" stop-color="#4a3428" stop-opacity=".09"/><stop offset=".6" stop-color="#4a3428" stop-opacity=".05"/><stop offset="1" stop-color="#4a3428" stop-opacity="0"/>
+    <radialGradient id="rbIris" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#0b1622"/><stop offset=".75" stop-color="#16324d"/><stop offset="1" stop-color="#245079" stop-opacity=".7"/>
     </radialGradient>
-    <linearGradient id="hairG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3a2a1e"/><stop offset=".6" stop-color="#22170f"/><stop offset="1" stop-color="#110b07"/>
-    </linearGradient>
-    <radialGradient id="irisG" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#9a6a3c"/><stop offset=".45" stop-color="#6e4526"/><stop offset=".85" stop-color="#3b2312"/><stop offset="1" stop-color="#1c110a"/>
+    <radialGradient id="rbGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="scleraG" cx="50%" cy="45%" r="60%">
-      <stop offset=".55" stop-color="#fbf8f5"/><stop offset="1" stop-color="#e3d3c8"/>
+    <radialGradient id="rbShade" cx="50%" cy="20%" r="80%">
+      <stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/>
     </radialGradient>
-    <linearGradient id="lipU" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a95a4c"/><stop offset="1" stop-color="#8c4438"/></linearGradient>
-    <linearGradient id="lipL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8685a"/><stop offset=".6" stop-color="#c47767"/><stop offset="1" stop-color="#a65d50"/></linearGradient>
-    <radialGradient id="mouthG" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#5a1f1e"/><stop offset="1" stop-color="#2e0f10"/></radialGradient>
-    <linearGradient id="suitG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4777"/><stop offset="1" stop-color="#16223f"/></linearGradient>
-    <linearGradient id="lapelG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a5590"/><stop offset="1" stop-color="#1c2b4f"/></linearGradient>
-    <linearGradient id="shirtG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcfe"/><stop offset="1" stop-color="#d9dee8"/></linearGradient>
-    <pattern id="tieP" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
-      <rect width="10" height="10" fill="#7d1f3b"/><rect width="10" height="2.4" fill="#c0a050"/>
-    </pattern>
-    <linearGradient id="neckSh" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#6e341c" stop-opacity=".45"/><stop offset=".6" stop-color="#6e341c" stop-opacity="0"/>
-    </linearGradient>
-    <radialGradient id="blush"><stop offset="0" stop-color="#e0484d"/><stop offset="1" stop-color="#e0484d" stop-opacity="0"/></radialGradient>
-    <clipPath id="faceClip"><path d="M200 96 C252 96 280 132 281 196 C282 236 274 270 258 296 C244 318 222 334 200 334 C178 334 156 318 142 296 C126 270 118 236 119 196 C120 132 148 96 200 96 Z"/></clipPath>
-    <clipPath id="mouth-clip"><path id="mouth-inner-clip"/></clipPath>
-    <linearGradient id="jawFade" gradientUnits="userSpaceOnUse" x1="0" y1="268" x2="0" y2="300">
-      <stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/>
-    </linearGradient>
-    <mask id="jawMask"><rect x="100" y="240" width="200" height="140" fill="url(#jawFade)"/></mask>
-    <clipPath id="jawClip"><path d="M138 258 C144 300 168 334 200 334 C232 334 256 300 262 258 C252 282 230 294 200 294 C170 294 148 282 138 258 Z"/></clipPath>
-    <clipPath id="eye-clip-l"><ellipse id="eye-clip-shape-l" cx="166" cy="206" rx="13.5" ry="8.6"/></clipPath>
-    <clipPath id="eye-clip-r"><ellipse id="eye-clip-shape-r" cx="234" cy="206" rx="13.5" ry="8.6"/></clipPath>
+    <clipPath id="rb-eye-clip-l"><circle cx="146" cy="192" r="37"/></clipPath>
+    <clipPath id="rb-eye-clip-r"><circle cx="254" cy="192" r="37"/></clipPath>
   </defs>
 
+  <!-- ===== body (bust): neck, white egg torso, shoulder joints, arms, chest light ===== -->
   <g id="body">
-    <!-- neck -->
-    <path d="M168 292 C169 318 165 340 156 352 L244 352 C235 340 231 318 232 292 Z" fill="url(#skin)"/>
-    <path id="throat" d="M168 292 C169 318 165 340 156 352 L244 352 C235 340 231 318 232 292 Z" fill="url(#neckSh)"/>
-    <path id="adams" d="M196 318 Q200 314 204 318" stroke="#b07454" stroke-width="1.4" fill="none" opacity=".35"/>
-    <!-- shirt + collar -->
-    <path d="M150 344 L200 432 L250 344 Z" fill="url(#shirtG)"/>
-    <path d="M162 334 L200 372 L184 396 L148 350 Z" fill="#f4f6fa" stroke="#c9cfd9" stroke-width="1"/>
-    <path d="M238 334 L200 372 L216 396 L252 350 Z" fill="#eef1f6" stroke="#c9cfd9" stroke-width="1"/>
-    <!-- tie -->
-    <g id="tie">
-      <path d="M189 370 L211 370 L207 388 L193 388 Z" fill="#6a1832"/>
-      <path d="M193 388 L207 388 L216 462 L184 462 Z" fill="url(#tieP)"/>
-      <path d="M193 388 L207 388 L203 396 L197 396 Z" fill="#000" opacity=".18"/>
+    <rect x="178" y="300" width="44" height="70" rx="14" fill="url(#rbDark)"/>
+    <g stroke="#14171b" stroke-width="2" opacity=".6"><path d="M180 322 H220 M180 336 H220 M180 350 H220"/></g>
+    <path d="M70 470 C66 430 78 402 104 392 L120 470 Z" fill="url(#rbArm)"/>
+    <path d="M330 470 C334 430 322 402 296 392 L280 470 Z" fill="url(#rbArm)"/>
+    <path d="M104 470 C96 418 128 368 200 360 C272 368 304 418 296 470 Z" fill="url(#rbBody)"/>
+    <path d="M104 470 C96 418 128 368 200 360 C272 368 304 418 296 470 Z" fill="url(#rbShade)"/>
+    <path d="M124 448 Q200 474 276 448 L282 470 L118 470 Z" fill="url(#rbDark)"/>
+    <ellipse cx="160" cy="388" rx="34" ry="10" fill="#fff" opacity=".75" transform="rotate(-14 160 388)"/>
+    <circle cx="106" cy="396" r="21" fill="url(#rbDark)"/><circle cx="100" cy="389" r="6" fill="#fff" opacity=".25"/>
+    <circle cx="294" cy="396" r="21" fill="url(#rbDark)"/><circle cx="288" cy="389" r="6" fill="#fff" opacity=".25"/>
+    <g id="chest">
+      <circle cx="200" cy="414" r="15" fill="#2a2f37"/>
+      <circle id="chest-glow" cx="200" cy="414" r="18" fill="#38bdf8" opacity=".25"/>
+      <circle id="chest-light" cx="200" cy="414" r="8" fill="#38bdf8"/>
+      <circle cx="197" cy="411" r="2.5" fill="#fff" opacity=".8"/>
     </g>
-    <!-- jacket -->
-    <path d="M24 462 C30 404 78 364 148 346 L170 338 L200 440 L230 338 L252 346 C322 364 370 404 376 462 Z" fill="url(#suitG)"/>
-    <path d="M148 346 L170 338 L200 440 L176 392 L160 372 L168 356 Z" fill="url(#lapelG)"/>
-    <path d="M252 346 L230 338 L200 440 L224 392 L240 372 L232 356 Z" fill="url(#lapelG)"/>
-    <path d="M160 372 L168 356 L156 352" fill="none" stroke="#11161e" stroke-width="1.4" opacity=".6"/>
-    <path d="M240 372 L232 356 L244 352" fill="none" stroke="#11161e" stroke-width="1.4" opacity=".6"/>
-    <path d="M70 400 C90 392 112 388 130 388" stroke="#000" stroke-opacity=".18" stroke-width="2" fill="none"/>
-    <path d="M330 400 C310 392 288 388 270 388" stroke="#000" stroke-opacity=".18" stroke-width="2" fill="none"/>
   </g>
 
+  <!-- ===== head ===== -->
   <g id="head">
-    <!-- ears -->
+    <!-- antenna -->
+    <g id="antenna">
+      <path d="M200 72 L200 40" stroke="#c4cbd5" stroke-width="5" stroke-linecap="round"/>
+      <path d="M200 72 L200 40" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+      <circle id="antenna-glow" cx="200" cy="32" r="17" fill="#93c5fd" opacity=".35"/>
+      <circle id="antenna-tip" cx="200" cy="32" r="8.5" fill="#93c5fd"/>
+      <circle cx="197" cy="29" r="2.6" fill="#fff" opacity=".85"/>
+    </g>
+    <!-- ear pods (headphone-like) -->
     <g id="ear-l">
-      <path d="M124 196 C108 190 104 220 110 240 C114 254 126 258 132 248 Z" fill="#d79d77"/>
-      <path d="M121 206 C114 210 114 228 120 238" stroke="#b07454" stroke-width="2" fill="none" stroke-linecap="round"/>
-      <path d="M116 214 C113 222 115 230 119 234" stroke="#c98a66" stroke-width="1.2" fill="none" opacity=".7"/>
-      <ellipse cx="117" cy="248" rx="5" ry="6" fill="#e0a07e" opacity=".8"/>
+      <ellipse cx="56" cy="196" rx="34" ry="46" fill="url(#rbDark)"/>
+      <ellipse cx="50" cy="196" rx="22" ry="34" fill="url(#rbShell)"/>
+      <ellipse cx="47" cy="196" rx="10" ry="18" fill="#c9d0da"/>
+      <ellipse cx="44" cy="184" rx="5" ry="9" fill="#fff" opacity=".8"/>
     </g>
     <g id="ear-r">
-      <path d="M276 196 C292 190 296 220 290 240 C286 254 274 258 268 248 Z" fill="#cf946e"/>
-      <path d="M279 206 C286 210 286 228 280 238" stroke="#a96d4e" stroke-width="2" fill="none" stroke-linecap="round"/>
-      <path d="M284 214 C287 222 285 230 281 234" stroke="#bd7f5d" stroke-width="1.2" fill="none" opacity=".7"/>
-      <ellipse cx="283" cy="248" rx="5" ry="6" fill="#d49676" opacity=".8"/>
+      <ellipse cx="344" cy="196" rx="34" ry="46" fill="url(#rbDark)"/>
+      <ellipse cx="350" cy="196" rx="22" ry="34" fill="url(#rbShell)"/>
+      <ellipse cx="353" cy="196" rx="10" ry="18" fill="#c9d0da"/>
+      <ellipse cx="350" cy="184" rx="5" ry="9" fill="#fff" opacity=".8"/>
     </g>
-    <!-- face -->
-    <path d="M200 96 C252 96 280 132 281 196 C282 236 274 270 258 296 C244 318 222 334 200 334 C178 334 156 318 142 296 C126 270 118 236 119 196 C120 132 148 96 200 96 Z" fill="url(#skin)"/>
-    <g clip-path="url(#faceClip)">
-      <rect x="100" y="90" width="200" height="250" fill="url(#shadeR)"/>
-      <ellipse cx="200" cy="336" rx="96" ry="44" fill="url(#jawShade)"/>
-      <ellipse cx="182" cy="150" rx="46" ry="26" fill="url(#softHi)"/>
-      <ellipse cx="150" cy="246" rx="22" ry="18" fill="url(#softHi)" opacity=".7"/>
-      <ellipse cx="258" cy="246" rx="20" ry="26" fill="url(#softSh)" opacity=".6"/>
-      <ellipse cx="166" cy="224" rx="17" ry="7" fill="url(#softSh)" opacity=".55"/>
-      <ellipse cx="234" cy="224" rx="17" ry="7" fill="url(#softSh)" opacity=".6"/>
-      <ellipse cx="200" cy="271" rx="30" ry="9" fill="url(#stubble)" opacity=".9"/>
-      <ellipse cx="200" cy="314" rx="16" ry="8" fill="url(#softHi)" opacity=".5"/>
-    </g>
-    <!-- jaw: chin + jawline drop when the mouth opens -->
-    <g id="jaw" mask="url(#jawMask)">
-      <path d="M138 258 C144 300 168 334 200 334 C232 334 256 300 262 258 C252 282 230 294 200 294 C170 294 148 282 138 258 Z" fill="url(#skin)"/>
-      <rect x="100" y="90" width="200" height="250" fill="url(#shadeR)" clip-path="url(#jawClip)"/>
-      <path d="M138 258 C144 300 168 334 200 334 C232 334 256 300 262 258 C252 282 230 294 200 294 C170 294 148 282 138 258 Z" fill="url(#jawShade)" opacity=".8"/>
-      <ellipse cx="200" cy="304" rx="64" ry="34" fill="url(#stubble)"/>
-      <ellipse cx="200" cy="316" rx="15" ry="8" fill="url(#softHi)" opacity=".55"/>
-      <path d="M186 324 Q200 330 214 324" stroke="#a46a48" stroke-width="1.2" fill="none" opacity=".35"/>
-    </g>
-    <!-- cheeks: apples lift with a smile, stretch down with a big open mouth -->
-    <g id="cheeks">
-      <ellipse cx="152" cy="246" rx="21" ry="15" fill="url(#softHi)" opacity=".75"/>
-      <ellipse cx="250" cy="246" rx="19" ry="14" fill="url(#softHi)" opacity=".45"/>
-      <ellipse cx="258" cy="252" rx="18" ry="22" fill="url(#softSh)" opacity=".45"/>
-      <path d="M140 256 C146 268 158 274 170 274" stroke="#a96f4c" stroke-width="1.3" fill="none" opacity=".18"/>
-      <path d="M260 256 C254 268 242 274 230 274" stroke="#9c6447" stroke-width="1.3" fill="none" opacity=".2"/>
-    </g>
-    <g id="flush" opacity="0">
-      <ellipse cx="152" cy="252" rx="26" ry="16" fill="url(#blush)"/>
-      <ellipse cx="248" cy="252" rx="26" ry="16" fill="url(#blush)"/>
-      <ellipse cx="200" cy="150" rx="60" ry="22" fill="url(#blush)" opacity=".5"/>
-    </g>
-    <g id="blush" opacity="0">
-      <ellipse cx="150" cy="250" rx="24" ry="13" fill="#ff8fb1" opacity=".55"/>
-      <ellipse cx="250" cy="250" rx="24" ry="13" fill="#ff8fb1" opacity=".55"/>
-      <path d="M136 246 l6 -6 M146 248 l6 -6 M156 250 l6 -6 M238 246 l6 -6 M248 248 l6 -6 M258 250 l6 -6" stroke="#e0567f" stroke-width="2" stroke-linecap="round"/>
-      <ellipse cx="200" cy="248" rx="9" ry="6" fill="#ff8fb1" opacity=".5"/>
-    </g>
-    <!-- hair -->
-    <g id="hair">
-      <!-- short tapered sides (clipper fade) -->
-      <path d="M121 196 C116 176 116 158 122 142 L132 148 C128 164 127 180 128 198 Z" fill="#1d1510" opacity=".32"/>
-      <path d="M279 196 C284 176 284 158 278 142 L268 148 C272 164 273 180 272 198 Z" fill="#1d1510" opacity=".32"/>
-      <g stroke="#1d1510" stroke-width=".45" opacity=".3"><path d="M123 150 v40 M126 148 v44 M129 150 v42 M277 150 v40 M274 148 v44 M271 150 v42"/></g>
-      <!-- the hair itself: a painted bitmap (js/hair.js) — thousands of fine strands, sheen, baby hairs, forehead shadow -->
-      <path d="M124 176 C116 132 128 94 158 76 C184 60 228 56 258 70 C282 80 293 104 290 138 C288 154 284 166 279 176 C279 164 275 152 266 144 C258 138 250 141 240 140 C228 139 218 134 206 134 C194 134 184 139 172 139 C160 139 150 138 142 145 C134 152 128 164 124 176 Z" fill="#20160f"/>
-      <image id="hair-img" x="106" y="46" width="200" height="150" preserveAspectRatio="none"/>
-      <g id="hair-front" fill="none" stroke-linecap="round"><path d="M249.8 122.7 C256.8 118.7 262.8 130.7 265.6 144.3" stroke="#46321f" stroke-width="0.58" opacity="0.71"/><path d="M267.2 124.9 C274.2 120.9 280.2 132.9 279.7 141.3" stroke="#24180f" stroke-width="0.39" opacity="0.69"/><path d="M219.7 118.1 C226.7 114.1 232.7 126.1 234.2 134.2" stroke="#24180f" stroke-width="0.49" opacity="0.60"/><path d="M269.4 123.3 C276.4 119.3 282.4 131.3 285.0 139.7" stroke="#46321f" stroke-width="0.57" opacity="0.59"/><path d="M200.1 117.4 C207.1 113.4 213.1 125.4 212.4 134.7" stroke="#24180f" stroke-width="0.66" opacity="0.64"/><path d="M276.9 124.9 C283.9 120.9 289.9 132.9 292.0 142.2" stroke="#46321f" stroke-width="0.42" opacity="0.84"/><path d="M230.7 116.8 C237.7 112.8 243.7 124.8 244.1 138.4" stroke="#33241a" stroke-width="0.37" opacity="0.64"/><path d="M248.2 118.8 C255.2 114.8 261.2 126.8 263.3 136.8" stroke="#33241a" stroke-width="0.47" opacity="0.64"/><path d="M255.7 120.6 C262.7 116.6 268.7 128.6 269.5 137.7" stroke="#33241a" stroke-width="0.69" opacity="0.56"/><path d="M260.0 124.4 C267.0 120.4 273.0 132.4 271.1 145.1" stroke="#33241a" stroke-width="0.48" opacity="0.80"/><path d="M236.2 120.9 C243.2 116.9 249.2 128.9 251.0 142.6" stroke="#24180f" stroke-width="0.61" opacity="0.83"/><path d="M275.4 123.8 C282.4 119.8 288.4 131.8 288.5 142.9" stroke="#33241a" stroke-width="0.39" opacity="0.77"/><path d="M263.8 125.0 C270.8 121.0 276.8 133.0 275.0 146.6" stroke="#24180f" stroke-width="0.42" opacity="0.70"/><path d="M229.0 117.2 C236.0 113.2 242.0 125.2 241.7 137.4" stroke="#24180f" stroke-width="0.46" opacity="0.65"/><path d="M214.2 115.1 C221.2 111.1 227.2 123.1 226.1 135.2" stroke="#33241a" stroke-width="0.41" opacity="0.56"/><path d="M278.9 125.1 C285.9 121.1 291.9 133.1 292.4 142.6" stroke="#46321f" stroke-width="0.47" opacity="0.63"/><path d="M252.1 120.0 C259.1 116.0 265.1 128.0 269.0 139.8" stroke="#33241a" stroke-width="0.47" opacity="0.61"/><path d="M278.5 125.2 C285.5 121.2 291.5 133.2 290.3 146.6" stroke="#33241a" stroke-width="0.39" opacity="0.68"/><path d="M211.9 118.7 C218.9 114.7 224.9 126.7 224.7 137.4" stroke="#46321f" stroke-width="0.65" opacity="0.84"/><path d="M236.3 119.8 C243.3 115.8 249.3 127.8 251.7 138.7" stroke="#33241a" stroke-width="0.51" opacity="0.82"/><path d="M209.0 118.2 C216.0 114.2 222.0 126.2 223.2 135.3" stroke="#33241a" stroke-width="0.65" opacity="0.60"/><path d="M239.3 120.3 C246.3 116.3 252.3 128.3 253.6 139.3" stroke="#24180f" stroke-width="0.63" opacity="0.78"/></g>
-      <!-- neat sideburns -->
-      <path d="M125 194 C124 204 125 212 127 218 C128 210 129 202 130 194 Z" fill="#2a1d14" opacity=".5"/>
-      <path d="M275 194 C276 204 275 212 273 218 C272 210 271 202 270 194 Z" fill="#2a1d14" opacity=".5"/>
-    </g>
-    <!-- forehead creases / frown lines -->
-    <g id="face"><!-- brows, eyes, glasses, nose, mouth: shift inside the head for a 3/4 turn / bow -->
-    <g id="forehead" opacity="0" fill="none" stroke="#a96f4c" stroke-width="1.8" stroke-linecap="round">
-      <path d="M170 148 Q185 143 200 147 Q215 151 230 146"/>
-      <path d="M164 158 Q182 153 200 157 Q218 161 236 156"/>
-      <path d="M172 168 Q186 164 200 167 Q214 170 228 166"/>
-    </g>
-    <path id="furrow-lines" d="M194 184 L196 196 M206 184 L204 196" stroke="#a46a48" stroke-width="2" stroke-linecap="round" opacity="0"/>
-    <!-- brows: solid stroke + hair texture following the same path -->
-    <path id="brow-l" stroke="#2a1b12" stroke-width="7.5" fill="none" stroke-linecap="round" opacity=".92"/>
-    <path id="brow-l-tex" stroke="#4d3527" stroke-width="3.2" fill="none" stroke-dasharray="1.4 2.1" stroke-linecap="round"/>
-    <path id="brow-r" stroke="#2a1b12" stroke-width="7.5" fill="none" stroke-linecap="round" opacity=".92"/>
-    <path id="brow-r-tex" stroke="#4d3527" stroke-width="3.2" fill="none" stroke-dasharray="1.4 2.1" stroke-linecap="round"/>
-    <!-- eyelid creases -->
-    <path id="crease-l" d="M151 197 Q166 188 181 197" stroke="#a8714f" stroke-width="1.4" fill="none" opacity=".75"/>
-    <path id="crease-r" d="M219 197 Q234 188 249 197" stroke="#a8714f" stroke-width="1.4" fill="none" opacity=".75"/>
-    <!-- eyes -->
-    <g clip-path="url(#eye-clip-l)">
-      <ellipse id="eye-white-l" cx="166" cy="206" rx="13.5" ry="8.6" fill="url(#scleraG)"/>
-      <g class="pupil">
-        <circle cx="166" cy="206" r="7" fill="url(#irisG)"/>
-        <circle class="pupil-core" cx="166" cy="206" r="3.1" fill="#0d0805"/>
-        <circle cx="163.6" cy="203.6" r="1.7" fill="#fff" opacity=".95"/>
-        <circle cx="168.8" cy="208.2" r=".8" fill="#fff" opacity=".55"/>
+    <!-- the shell -->
+    <ellipse cx="200" cy="192" rx="150" ry="128" fill="url(#rbShell)"/>
+    <ellipse cx="200" cy="192" rx="150" ry="128" fill="url(#rbShade)"/>
+    <ellipse cx="146" cy="104" rx="66" ry="24" fill="#fff" opacity=".85" transform="rotate(-18 146 104)"/>
+    <ellipse cx="262" cy="92" rx="22" ry="8" fill="#fff" opacity=".55" transform="rotate(16 262 92)"/>
+    <path d="M86 268 Q200 330 314 268" fill="none" stroke="#aab2bf" stroke-width="2" opacity=".35"/>
+
+    <g id="face">
+      <!-- cheeks: pink (shy / happy) and red (anger) -->
+      <g id="blush" opacity="0">
+        <ellipse cx="128" cy="252" rx="24" ry="11" fill="#ff8fb1" opacity=".6"/>
+        <ellipse cx="272" cy="252" rx="24" ry="11" fill="#ff8fb1" opacity=".6"/>
       </g>
-      <rect id="lid-top-l" x="150" y="186" width="34" height="0" fill="#d99e78"/>
-      <rect id="lid-low-l" x="150" y="216" width="34" height="20" fill="#d9a07c"/>
-    </g>
-    <g clip-path="url(#eye-clip-r)">
-      <ellipse id="eye-white-r" cx="234" cy="206" rx="13.5" ry="8.6" fill="url(#scleraG)"/>
-      <g class="pupil">
-        <circle cx="234" cy="206" r="7" fill="url(#irisG)"/>
-        <circle class="pupil-core" cx="234" cy="206" r="3.1" fill="#0d0805"/>
-        <circle cx="231.6" cy="203.6" r="1.7" fill="#fff" opacity=".95"/>
-        <circle cx="236.8" cy="208.2" r=".8" fill="#fff" opacity=".55"/>
+      <g id="flush" opacity="0">
+        <ellipse cx="128" cy="252" rx="28" ry="13" fill="#ff3b30" opacity=".45"/>
+        <ellipse cx="272" cy="252" rx="28" ry="13" fill="#ff3b30" opacity=".45"/>
       </g>
-      <rect id="lid-top-r" x="216" y="186" width="34" height="0" fill="#d29672"/>
-      <rect id="lid-low-r" x="216" y="216" width="34" height="20" fill="#d29a76"/>
-    </g>
-    <path id="lash-l" stroke="#170e09" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-    <path id="lash-r" stroke="#170e09" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-    <path id="lashlow-l" d="M155 215 Q166 220 177 215" stroke="#3a2418" stroke-width="1.3" fill="none" opacity=".55" stroke-dasharray="1.2 1.6"/>
-    <path id="lashlow-r" d="M223 215 Q234 220 245 215" stroke="#3a2418" stroke-width="1.3" fill="none" opacity=".55" stroke-dasharray="1.2 1.6"/>
-    <!-- glasses -->
-    <g fill="none" stroke="#1d232d" stroke-width="2.4">
-      <rect x="143" y="190" width="47" height="33" rx="11" fill="#cfe3ff" fill-opacity=".07"/>
-      <rect x="210" y="190" width="47" height="33" rx="11" fill="#cfe3ff" fill-opacity=".07"/>
-      <path d="M190 203 Q200 197 210 203"/><path d="M143 200 L124 195"/><path d="M257 200 L276 195"/>
-    </g>
-    <path d="M150 196 L160 192 M216 196 L228 191" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".22"/>
-    <!-- nose -->
-    <path d="M199 212 C198 226 197 238 196 248" stroke="#fff3e8" stroke-width="3.2" fill="none" opacity=".28" stroke-linecap="round"/>
-    <path d="M208 214 C210 230 215 244 214 253" stroke="#8a4a30" stroke-width="3.4" fill="none" opacity=".22" stroke-linecap="round"/>
-    <ellipse cx="200" cy="251" rx="7" ry="4.6" fill="#fff0e4" opacity=".3"/>
-    <g id="nose-l"><path d="M186 252 C182 262 190 266 196 262" stroke="#a86a4b" stroke-width="1.7" fill="none" stroke-linecap="round"/>
-      <ellipse id="nostril-l" cx="193.5" cy="260" rx="3.4" ry="1.9" fill="#6d3626" opacity=".7"/></g>
-    <g id="nose-r"><path d="M214 252 C218 262 210 266 204 262" stroke="#9c6044" stroke-width="1.7" fill="none" stroke-linecap="round"/>
-      <ellipse id="nostril-r" cx="206.5" cy="260" rx="3.4" ry="1.9" fill="#6d3626" opacity=".7"/></g>
-    <!-- nasolabial folds -->
-    <path d="M181 262 C171 272 170 286 175 297" stroke="#9c6044" stroke-width="1.6" fill="none" opacity=".3" stroke-linecap="round"/>
-    <path d="M219 262 C229 272 230 286 225 297" stroke="#8f573d" stroke-width="1.6" fill="none" opacity=".32" stroke-linecap="round"/>
-    <!-- mouth -->
-    <g id="mouth">
-      <path id="mouth-inner" fill="url(#mouthG)"/>
-      <rect id="teeth" x="168" y="272" width="64" height="9" rx="3" fill="#f6f1ea" clip-path="url(#mouth-clip)"/>
-      <path id="tongue" fill="#b8505a" clip-path="url(#mouth-clip)"/>
-      <path id="lip-upper" fill="url(#lipU)"/>
-      <path id="lip-lower" fill="url(#lipL)"/>
-      <path id="lip-shine" fill="#fff" opacity=".18"/>
-      <path id="lips" fill="none" stroke="#6e2f29" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
+      <!-- LED brows -->
+      <path id="brow-l" fill="none" stroke="#2f343c" stroke-width="7" stroke-linecap="round"/>
+      <path id="brow-r" fill="none" stroke="#2f343c" stroke-width="7" stroke-linecap="round"/>
+      <!-- eyes: dark socket ring, glossy black eye, iris, highlights, shutter lids -->
+      <circle cx="146" cy="192" r="50" fill="url(#rbSocket)"/>
+      <circle cx="254" cy="192" r="50" fill="url(#rbSocket)"/>
+      <circle cx="146" cy="192" r="37" fill="url(#rbEye)"/>
+      <circle cx="254" cy="192" r="37" fill="url(#rbEye)"/>
+      <g clip-path="url(#rb-eye-clip-l)">
+        <g id="iris-l" class="pupil"><circle cx="146" cy="192" r="23" fill="url(#rbIris)"/><circle class="pupil-core" cx="146" cy="192" r="11" fill="#000"/>
+          <circle cx="157" cy="179" r="9" fill="#fff" opacity=".95"/><circle cx="137" cy="203" r="4" fill="#fff" opacity=".75"/></g>
+        <path id="lid-top-l" fill="#2c3037"/><path id="lid-low-l" fill="#2c3037"/>
+      </g>
+      <g clip-path="url(#rb-eye-clip-r)">
+        <g id="iris-r" class="pupil"><circle cx="254" cy="192" r="23" fill="url(#rbIris)"/><circle class="pupil-core" cx="254" cy="192" r="11" fill="#000"/>
+          <circle cx="265" cy="179" r="9" fill="#fff" opacity=".95"/><circle cx="245" cy="203" r="4" fill="#fff" opacity=".75"/></g>
+        <path id="lid-top-r" fill="#2c3037"/><path id="lid-low-r" fill="#2c3037"/>
+      </g>
+      <!-- mouth: a small dark opening with "voice bars", a smile line when closed -->
+      <path id="mouth-inner" fill="#1c2026"/>
+      <g id="mouth-bars" fill="#38bdf8" opacity="0"><rect x="190" width="4" rx="2"/><rect x="198" width="4" rx="2"/><rect x="206" width="4" rx="2"/></g>
+      <path id="lips" fill="none" stroke="#2c3037" stroke-width="4.5" stroke-linecap="round"/>
     </g>
   </g>
 
-  <!-- hand cupped to the ear ("gapir, eshitmayapman") — slides up from below while listening to a quiet voice -->
+  <!-- ===== hand cupped to the ear pod ("gapir, eshitmayapman") ===== -->
   <g id="hand" opacity="0">
-    <!-- forearm in the jacket sleeve, coming up from below -->
-    <path d="M338 462 C334 400 328 330 318 278 L344 270 C356 320 372 392 384 462 Z" fill="url(#suitG)" stroke="#0e1730" stroke-width="1.2"/>
-    <path d="M314 282 C320 276 340 270 346 274 L348 286 C340 282 324 286 318 292 Z" fill="#f4f6fa" stroke="#c9cfd9" stroke-width="1"/>
-    <!-- palm (cupped, facing forward) just behind the ear -->
-    <path d="M300 268 C294 252 296 232 304 222 C312 214 326 216 330 228 C334 242 332 260 324 272 C318 280 306 280 300 268 Z" fill="url(#skin)" stroke="#a9704c" stroke-width="1.2"/>
-    <!-- four fingers rising behind the ear, tips curling forward over its back edge -->
-    <path d="M304 226 C300 214 298 202 294 194" stroke="#a9704c" stroke-width="8.2" fill="none" stroke-linecap="round"/><path d="M304 226 C300 214 298 202 294 194" stroke="url(#skin)" stroke-width="6.6" fill="none" stroke-linecap="round"/>
-    <path d="M311 222 C309 208 306 196 301 188" stroke="#a9704c" stroke-width="8.6" fill="none" stroke-linecap="round"/><path d="M311 222 C309 208 306 196 301 188" stroke="url(#skin)" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <path d="M318 222 C318 208 315 198 310 192" stroke="#a9704c" stroke-width="8.4" fill="none" stroke-linecap="round"/><path d="M318 222 C318 208 315 198 310 192" stroke="url(#skin)" stroke-width="6.8" fill="none" stroke-linecap="round"/>
-    <path d="M325 228 C326 216 324 206 320 200" stroke="#a9704c" stroke-width="7.6" fill="none" stroke-linecap="round"/><path d="M325 228 C326 216 324 206 320 200" stroke="url(#skin)" stroke-width="6" fill="none" stroke-linecap="round"/>
-    <path d="M294.5 196 l-1.2 -2.6 M301.5 190 l-1.2 -2.6 M310.5 194 l-1 -2.6 M320.4 202 l-.8 -2.4" stroke="#f7dcc6" stroke-width="2.4" stroke-linecap="round"/>
-    <!-- thumb tucked under the ear lobe -->
-    <path d="M302 262 C296 260 290 256 288 250" stroke="#a9704c" stroke-width="8.6" fill="none" stroke-linecap="round"/><path d="M302 262 C296 260 290 256 288 250" stroke="url(#skin)" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <path d="M306 232 C312 236 318 236 324 232" fill="none" stroke="#a9704c" stroke-width="1" opacity=".55"/>
+    <path d="M330 470 C330 400 336 320 356 262 L384 270 C370 330 362 400 364 470 Z" fill="url(#rbArm)"/>
+    <circle cx="370" cy="262" r="15" fill="url(#rbDark)"/>
+    <g fill="url(#rbArm)" stroke="#9aa3b0" stroke-width="1.2">
+      <path d="M362 252 C352 236 350 214 356 196 L368 198 C364 214 366 234 374 248 Z"/>
+      <path d="M374 250 C372 230 374 210 382 194 L393 198 C386 214 385 232 386 250 Z"/>
+    </g>
+    <circle cx="361" cy="197" r="5" fill="url(#rbDark)"/><circle cx="388" cy="196" r="5" fill="url(#rbDark)"/>
   </g>
 </svg>`;
 
@@ -393,20 +282,15 @@ export class Avatar {
   constructor(host) {
     this.#host = host;
     host.innerHTML = SVG;
-    try { host.querySelector('#hair-img')?.setAttribute('href', paintHair()); } catch (e) { console.warn('[hair]', e); }
     const q = (s) => host.querySelector(s);
     this.#el = {
-      head: q('#head'), body: q('#body'), blush: q('#blush'), forehead: q('#forehead'), browL: q('#brow-l'), browR: q('#brow-r'), furrow: q('#furrow-lines'),
-      browLt: q('#brow-l-tex'), browRt: q('#brow-r-tex'), lashL: q('#lash-l'), lashR: q('#lash-r'), hand: q('#hand'),
-      lipU: q('#lip-upper'), lipL: q('#lip-lower'), shine: q('#lip-shine'),
-      jaw: q('#jaw'), cheeks: q('#cheeks'), earL: q('#ear-l'), earR: q('#ear-r'), hair: q('#hair'), face: q('#face'), tie: q('#tie'),
-      nostrilL: q('#nostril-l'), nostrilR: q('#nostril-r'), noseL: q('#nose-l'), noseR: q('#nose-r'),
-      creaseL: q('#crease-l'), creaseR: q('#crease-r'), lashLowL: q('#lashlow-l'), lashLowR: q('#lashlow-r'),
-      pupilCores: host.querySelectorAll('.pupil-core'), throat: q('#throat'), adams: q('#adams'),
-      pupils: host.querySelectorAll('.pupil'), flush: q('#flush'),
-      eyeL: [q('#eye-white-l'), q('#eye-clip-shape-l'), q('#lid-top-l'), q('#lid-low-l')],
-      eyeR: [q('#eye-white-r'), q('#eye-clip-shape-r'), q('#lid-top-r'), q('#lid-low-r')],
-      inner: q('#mouth-inner'), clip: q('#mouth-inner-clip'), lips: q('#lips'), teeth: q('#teeth'), tongue: q('#tongue'),
+      head: q('#head'), body: q('#body'), face: q('#face'), hand: q('#hand'), blush: q('#blush'), flush: q('#flush'),
+      browL: q('#brow-l'), browR: q('#brow-r'), earL: q('#ear-l'), earR: q('#ear-r'),
+      antenna: q('#antenna'), antennaTip: q('#antenna-tip'), antennaGlow: q('#antenna-glow'),
+      chestLight: q('#chest-light'), chestGlow: q('#chest-glow'),
+      pupils: host.querySelectorAll('.pupil'), pupilCores: host.querySelectorAll('.pupil-core'),
+      lidTopL: q('#lid-top-l'), lidLowL: q('#lid-low-l'), lidTopR: q('#lid-top-r'), lidLowR: q('#lid-low-r'),
+      inner: q('#mouth-inner'), lips: q('#lips'), bars: host.querySelectorAll('#mouth-bars rect'), barsG: q('#mouth-bars'),
     };
     requestAnimationFrame(this.#tick);
   }
@@ -470,7 +354,7 @@ export class Avatar {
   setSip(on) { this.#sip = !!on; if (on) this.setMouth('U'); else this.setMouth('rest'); }
   #bodyLook = { turn: 0, pitch: 0 }; #rest = false; #sip = false;
   // secondary motion / micro-life state
-  #hairSpring = { x: 0, v: 0 }; #prevRot = 0; #prevE = 0; #flash = 0; #pupil = 3.1;
+  #hairSpring = { x: 0, v: 0 }; #prevRot = 0; #prevE = 0; #flash = 0; #pupil = 11;
   #flashKind = 'stress'; #lastFlash = 0;
   /** true while real audio plays (loudness-based stress detection); browser voice uses word-level emphasis instead */
   autoEmphasis = false;
@@ -622,70 +506,51 @@ export class Avatar {
     this.#drawEyes(f);
     SET(this.#el.flush, 'opacity', clamp(f.flush, 0, 1).toFixed(2));
     SET(this.#el.blush, 'opacity', clamp(f.blush, 0, 1).toFixed(2));
-    // raised brows wrinkle the forehead too (surprise / teasing), not only the explicit crease channel
-    const raise = Math.max(0, (f.browL + f.browR) / 2 - 0.35) * 1.3;
-    SET(this.#el.forehead, 'opacity', clamp(f.forehead + raise, 0, 0.9).toFixed(2));
-    SET(this.#el.forehead, 'transform', `translate(0 ${(-Math.max(0, (f.browL + f.browR) / 2) * 4).toFixed(1)})`);
     this.#drawMouth(c, f);
     requestAnimationFrame(this.#tick);
   };
 
-  /** Everything that makes the face and clothes feel alive: jaw, cheeks, nostrils, pupils, hair, ears, tie, throat. */
+  /** Mood colour of the antenna + chest light: listening green, thinking amber, angry red, shy pink, talking cyan. */
+  #moodColor(f) {
+    if (f.flush > 0.35 || ['angry_flame', 'angry', 'scolding', 'annoyed_cutoff'].includes(this.emotion) && this.state === 'speaking') return '#ef4444';
+    if (f.blush > 0.35 || this.emotion === 'shy_flustered' && this.state === 'speaking') return '#f472b6';
+    if (this.state === 'listening') return '#34d399';
+    if (this.state === 'thinking') return '#fbbf24';
+    if (this.state === 'speaking') return this.emotion === 'laughing' ? '#facc15' : '#38bdf8';
+    return '#93c5fd';
+  }
+
+  /** Secondary motion: ear pods follow the turn, the antenna springs and glows, the chest light pulses with the voice. */
   #life(f, c, t, rot, laughing) {
     const el = this.#el;
-    const open = c.open, avgSmile = Math.max(0, (f.smileL + f.smileR) / 2);
-    // jaw & chin follow the mouth (the biggest single realism cue)
-    const jaw = open * 24 * 0.42;
-    SET(el.jaw, 'transform', `translate(0 ${jaw.toFixed(2)}) scale(1 ${(1 + open * 0.03).toFixed(3)})`);
-    SET(el.throat, 'transform', `translate(0 ${(jaw * 0.35).toFixed(2)})`);
-    SET(el.adams, 'transform', `translate(0 ${(Math.sin(t * 9) * this.#energy * 1.2 + jaw * 0.2).toFixed(2)})`);
-    // cheeks: lift with smile/squint, pulled down by a wide-open jaw
-    const lift = avgSmile * 3.4 + clamp(f.squint, 0, 1) * 1.8 - jaw * 0.28;
-    SET(el.cheeks, 'transform', `translate(0 ${(-lift).toFixed(2)})`);
-    // ears ride up a hair with a big smile, down with the jaw
-    const ear = -avgSmile * 1.2 + jaw * 0.12;
     const tl = clamp(f.turn, -1, 1);
-    // turning to his left (viewer's right, turn>0) shows his right ear (viewer's left) and hides the other one
-    SET(el.earL, 'transform', `translate(${(tl * 4).toFixed(2)} ${ear.toFixed(2)}) translate(132 0) scale(${(1 + 0.25 * tl).toFixed(3)} 1) translate(-132 0)`);
-    SET(el.earR, 'transform', `translate(${(tl * 4).toFixed(2)} ${ear.toFixed(2)}) translate(268 0) scale(${(1 - 0.25 * tl).toFixed(3)} 1) translate(-268 0)`);
-    // nostrils: breathing in, anger, and stressed syllables flare them
-    const breath = (Math.sin(t * 1.6) + 1) / 2;
-    const flare = breath * 0.14 + (this.anger / 10) * 0.35 + this.#flash * 0.3 + (laughing ? 0.2 : 0);
-    SET(el.nostrilL, 'rx', (3.4 * (1 + flare)).toFixed(2)); SET(el.nostrilR, 'rx', (3.4 * (1 + flare)).toFixed(2));
-    SET(el.noseL, 'transform', `translate(${(-flare * 2.2).toFixed(2)} 0)`);
-    SET(el.noseR, 'transform', `translate(${(flare * 2.2).toFixed(2)} 0)`);
-    // pupils: wider when listening / shy / interested, tighter when angry or shocked
-    const want = 3.1 * (this.state === 'listening' ? 1.14 : 1)
-      * ({ angry_flame: 0.82, angry: 0.85, shocked: 0.78, shy_flustered: 1.2, laughing: 1.06, curious: 1.12 }[this.emotion] ?? 1)
-      * (1 + Math.sin(t * 0.9) * 0.025);
-    this.#pupil = lerp(this.#pupil, want, 0.05);
-    el.pupilCores.forEach((p) => SET(p, 'r', this.#pupil.toFixed(2)));
-    // hair: spring that lags behind head rotation (secondary motion) + a faint idle sway
+    // turning to the viewer's right (turn>0) shows the left pod and hides the right one behind the head
+    SET(el.earL, 'transform', `translate(${(tl * 4).toFixed(2)} 0) translate(56 0) scale(${(1 + 0.25 * tl).toFixed(3)} 1) translate(-56 0)`);
+    SET(el.earR, 'transform', `translate(${(tl * 4).toFixed(2)} 0) translate(344 0) scale(${(1 - 0.25 * tl).toFixed(3)} 1) translate(-344 0)`);
+    // antenna: a spring lagging behind the head + a bounce while talking
     const sp = this.#hairSpring, vel = rot - this.#prevRot;
     this.#prevRot = rot;
-    sp.v += (-sp.x * 0.12) - sp.v * 0.18 - vel * 0.9;
+    sp.v += (-sp.x * 0.12) - sp.v * 0.16 - vel * 1.4;
     sp.x += sp.v;
-    const hairAngle = clamp(sp.x, -4, 4) + Math.sin(t * 0.9) * 0.25;
-    SET(el.hair, 'transform', `rotate(${hairAngle.toFixed(2)} 200 200) translate(0 ${(laughing ? this.#energy * 0.8 : 0).toFixed(2)})`);
-    el.hairFront ??= this.#host.querySelector('#hair-front');
-    if (el.hairFront) {
-      const talk = this.state === 'speaking' ? this.#energy : 0;
-      const bounce = Math.sin(t * 11) * talk * 1.1 + Math.sin(t * 1.3) * 0.4;
-      SET(el.hairFront, 'transform', `rotate(${(sp.x * 0.8 + bounce).toFixed(2)} 215 132) translate(0 ${(talk * 0.6).toFixed(2)})`);
-    }
-    // tie swings a little with breathing, turning and laughter
-    const sway = Math.sin(t * 1.3) * 0.7 + f.turn * 3 + (laughing ? Math.sin(t * 18) * this.#energy * 2 : 0);
-    SET(el.tie, 'transform', `rotate(${sway.toFixed(2)} 200 372)`);
-    // eyelid crease & lower lashes move with the lid / squint
-    for (const [crease, low, lid, cx] of [[el.creaseL, el.lashLowL, f.lidL, 166], [el.creaseR, el.lashLowR, f.lidR, 234]]) {
-      const closed = clamp(1 - lid, 0, 1);
-      SET(crease, 'd', `M${cx - 15} ${(197 + closed * 3).toFixed(1)} Q${cx} ${(188 + closed * 7).toFixed(1)} ${cx + 15} ${(197 + closed * 3).toFixed(1)}`);
-      const sq = clamp(f.squint, 0, 1) * 3;
-      SET(low, 'd', `M${cx - 11} ${(215 - sq).toFixed(1)} Q${cx} ${(220 - sq * 1.4).toFixed(1)} ${cx + 11} ${(215 - sq).toFixed(1)}`);
-    }
-    // background parallax hint for the stage (the room shifts a little opposite to the head)
-    // Move ONLY the background layer (composited transform) — never touch a CSS variable on the card: that
-    // forced a style recalc of the whole avatar + a re-raster of the blurred room on every frame (the lag).
+    const talk = this.state === 'speaking' ? this.#energy : 0;
+    const ang = clamp(sp.x, -9, 9) + Math.sin(t * 1.1) * 1.2 + Math.sin(t * 13) * talk * 2.5 + (laughing ? Math.sin(t * 18) * 4 : 0);
+    SET(el.antenna, 'transform', `rotate(${ang.toFixed(2)} 200 72)`);
+    const col = this.#moodColor(f);
+    SET(el.antennaTip, 'fill', col); SET(el.antennaGlow, 'fill', col);
+    SET(el.chestLight, 'fill', col); SET(el.chestGlow, 'fill', col);
+    const pulse = this.state === 'speaking' ? 0.35 + this.#energy * 0.65 : 0.25 + Math.sin(t * 2) * 0.1;
+    SET(el.antennaGlow, 'opacity', (0.2 + pulse * 0.45).toFixed(2));
+    SET(el.antennaGlow, 'r', (14 + pulse * 8).toFixed(1));
+    SET(el.chestGlow, 'opacity', (0.15 + pulse * 0.5).toFixed(2));
+    SET(el.chestGlow, 'r', (14 + pulse * 10).toFixed(1));
+    // pupils: wider when listening / shy / interested, tighter when angry or shocked
+    const want = 11 * (this.state === 'listening' ? 1.12 : 1)
+      * ({ angry_flame: 0.8, angry: 0.84, shocked: 0.72, shy_flustered: 1.18, laughing: 1.06, curious: 1.12 }[this.emotion] ?? 1)
+      * (1 + Math.sin(t * 0.9) * 0.03);
+    this.#pupil = lerp(this.#pupil, want, 0.06);
+    el.pupilCores.forEach((p) => SET(p, 'r', this.#pupil.toFixed(2)));
+    // background parallax (only the background layer moves — composited)
+    const breath = (Math.sin(t * 1.6) + 1) / 2;
     this.#scene ??= this.#host.closest?.('.call-card')?.querySelector('.scene') ?? null;
     if (this.#scene) {
       const tr = `translate3d(${(f.turn * -12).toFixed(1)}px, ${(breath * -1.5).toFixed(1)}px, 0)`;
@@ -693,70 +558,69 @@ export class Avatar {
     }
   }
 
+  /** LED brows above the eyes: raise = surprise/question, furrow = inner ends down (anger) or up (sad). */
   #drawBrows(f) {
     const fu = clamp(f.furrow, -1, 1.2);
-    const brow = (outerX, innerX, y, raise, dir) => {
-      const oy = y - raise * 10 + 1.5;                      // tail sits a touch lower than the head of the brow
-      const iy = y - raise * 8 + fu * 7;                    // inner end drops when furrowing (rises when negative)
-      const ix = innerX + dir * fu * 3;                     // and pulls toward the nose
-      const mx = outerX + (ix - outerX) * 0.42, my = Math.min(oy, iy) - 8 + fu * 3;   // arch toward the outer third
-      return `M${outerX} ${oy.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${ix.toFixed(1)} ${iy.toFixed(1)}`;
+    const brow = (outerX, innerX, y, raise) => {
+      const oy = y - raise * 13;
+      const iy = y - raise * 10 + fu * 11;
+      const mx = (outerX + innerX) / 2, my = Math.min(oy, iy) - 7 + fu * 2;
+      return `M${outerX} ${oy.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${innerX} ${iy.toFixed(1)}`;
     };
-    const l = brow(146, 187, 179, f.browL, 1), r = brow(254, 213, 179, f.browR, -1);
-    SET(this.#el.browL, 'd', l); SET(this.#el.browLt, 'd', l);
-    SET(this.#el.browR, 'd', r); SET(this.#el.browRt, 'd', r);
-    SET(this.#el.furrow, 'opacity', clamp((fu - 0.35) * 1.5, 0, 0.8).toFixed(2));
+    SET(this.#el.browL, 'd', brow(118, 172, 128, f.browL));
+    SET(this.#el.browR, 'd', brow(282, 228, 128, f.browR));
   }
 
+  /** Big glossy eyes: the iris + highlights look around; dark shutter lids blink, squint, slant with the mood. */
   #drawEyes(f) {
-    const lx = clamp(f.lookX, -1.4, 1.4) * 4.6, ly = clamp(f.lookY, -1.4, 1.4) * 3.4;
+    const lx = clamp(f.lookX, -1.4, 1.4) * 9, ly = clamp(f.lookY, -1.4, 1.4) * 7;
     this.#el.pupils.forEach((p) => SET(p, 'transform', `translate(${lx.toFixed(2)} ${ly.toFixed(2)})`));
-    const eye = ([white, clipShape, top, low], lash, lid, cx) => {
-      const ry = 8.6 * (1 + Math.max(0, lid - 1) * 0.9);     // wide-open eyes get taller
-      SET(white, 'ry', ry.toFixed(1)); SET(clipShape, 'ry', ry.toFixed(1));
-      const closed = clamp(1 - lid, 0, 1);                   // 0 = open, 1 = shut
-      const topY = 206 - ry - 1;
-      const edge = topY + closed * (2 * ry + 2);             // where the upper lid's rim is now
-      SET(top, 'y', topY.toFixed(1));
-      SET(top, 'height', (closed * (2 * ry + 2)).toFixed(1));
-      SET(low, 'y', (206 + ry - clamp(f.squint, 0, 1) * ry * 0.9).toFixed(1));
-      // lash line rides on the lid rim: arched when open, a flat downward curve when shut
-      const arch = 5 * (1 - closed) - 2 * closed;
-      SET(lash, 'd', `M${cx - 14.5} ${(edge + 3.2).toFixed(1)} Q${cx} ${(edge + 1 - arch).toFixed(1)} ${cx + 14.5} ${(edge + 3.2).toFixed(1)}`);
+    const fu = clamp(f.furrow, -1, 1.2), smile = clamp((f.smileL + f.smileR) / 2, 0, 1.2);
+    const R = 37, cy = 192;
+    const eye = (top, low, cx, lid, innerSide) => {
+      const closed = clamp(1 - lid, 0, 1);
+      const edge = cy - R - 2 + closed * (2 * R + 4) + clamp(f.squint, 0, 1) * R * 0.22;
+      const tilt = fu * 13;                                    // + : the inner corner comes down (angry)
+      const yIn = edge + tilt, yOut = edge - tilt * 0.35;
+      const [yL, yR] = innerSide > 0 ? [yOut, yIn] : [yIn, yOut];
+      const x0 = cx - R - 6, x1 = cx + R + 6, top0 = cy - R - 20;
+      SET(top, 'd', `M${x0} ${top0} L${x1} ${top0} L${x1} ${yR.toFixed(1)} Q${cx} ${((yL + yR) / 2 + 3).toFixed(1)} ${x0} ${yL.toFixed(1)} Z`);
+      // lower lid rises for a squint / a happy smile (a little arc, like smiling eyes)
+      const lowEdge = cy + R + 2 - clamp(f.squint, 0, 1) * R * 0.55 - smile * R * 0.28;
+      const arc = smile * 9;
+      const bot0 = cy + R + 20;
+      SET(low, 'd', `M${x0} ${bot0} L${x0} ${lowEdge.toFixed(1)} Q${cx} ${(lowEdge - arc).toFixed(1)} ${x1} ${lowEdge.toFixed(1)} L${x1} ${bot0} Z`);
     };
-    eye(this.#el.eyeL, this.#el.lashL, f.lidL, 166);
-    eye(this.#el.eyeR, this.#el.lashR, f.lidR, 234);
+    eye(this.#el.lidTopL, this.#el.lidLowL, 146, f.lidL, +1);   // left eye: inner corner on its right
+    eye(this.#el.lidTopR, this.#el.lidLowR, 254, f.lidR, -1);
   }
 
+  /** A small robot mouth: a smile line when closed; an opening with "voice bars" that dance while it speaks. */
   #drawMouth(c, f) {
-    const cx = 200, cy = 286;
-    const w = 23 * c.width * (1 - 0.25 * c.round);
-    const h = 24 * c.open;
-    const corner = (s) => -clamp(s, -1, 1.3) * 6 * (1 - c.open * 0.5);    // + = corner up
+    const cx = 200, cy = 262;
+    const w = 24 * c.width * (1 - 0.25 * c.round);
+    const h = 22 * c.open;
+    const corner = (s) => -clamp(s, -1, 1.3) * 7 * (1 - c.open * 0.5);
     const ly = cy + corner(f.smileL), ry = cy + corner(f.smileR);
     const avg = (f.smileL + f.smileR) / 2;
-    const up = 2 + h * 0.3, low = 1 + h + Math.max(0, avg) * 2;
-    const xL = cx - w, xR = cx + w;
-    const L = `${xL.toFixed(1)},${ly.toFixed(1)}`, R = `${xR.toFixed(1)},${ry.toFixed(1)}`;
-    const opening = `M${L} Q${cx},${(cy - up).toFixed(1)} ${R} Q${cx},${(cy + low).toFixed(1)} ${L} Z`;
-    // upper lip: cupid's bow on top, the opening's upper edge underneath
-    const ut = cy - up - 5.2 + Math.max(0, avg) * 1.2;
-    const upper = `M${L} C${(cx - w * 0.55).toFixed(1)},${(ut + 1.5).toFixed(1)} ${cx - 6},${(ut - 1.4).toFixed(1)} ${cx},${(ut + 1.8).toFixed(1)}`
-      + ` C${cx + 6},${(ut - 1.4).toFixed(1)} ${(cx + w * 0.55).toFixed(1)},${(ut + 1.5).toFixed(1)} ${R}`
-      + ` Q${cx},${(cy - up + (h < 2 ? 1.5 : 0)).toFixed(1)} ${L} Z`;
-    // lower lip: fuller, its top follows the opening's lower edge
-    const lb = cy + low + 7;
-    const lower = `M${L} Q${cx},${(cy + low - (h < 2 ? 1.5 : 0)).toFixed(1)} ${R}`
-      + ` C${(cx + w * 0.55).toFixed(1)},${lb.toFixed(1)} ${(cx - w * 0.55).toFixed(1)},${lb.toFixed(1)} ${L} Z`;
-    const line = h < 2 ? `M${L} Q${cx},${(cy + 1 - avg * 3).toFixed(1)} ${R}` : opening;
-    SET(this.#el.inner, 'd', h < 2 ? '' : opening);
-    SET(this.#el.clip, 'd', opening);
-    SET(this.#el.lipU, 'd', upper);
-    SET(this.#el.lipL, 'd', lower);
-    SET(this.#el.shine, 'd', `M${cx - w * 0.35} ${(lb - 4.5).toFixed(1)} Q${cx} ${(lb - 2.2).toFixed(1)} ${cx + w * 0.3} ${(lb - 4.5).toFixed(1)} Q${cx} ${(lb - 3.4).toFixed(1)} ${cx - w * 0.35} ${(lb - 4.5).toFixed(1)} Z`);
-    SET(this.#el.lips, 'd', line);
-    SET(this.#el.teeth, 'y', (cy - up + 0.5).toFixed(1));
-    SET(this.#el.teeth, 'opacity', (h < 3 ? 0 : c.teeth).toFixed(2));
-    SET(this.#el.tongue, 'd', h < 8 ? '' : `M${cx - w * 0.6},${cy + low} Q${cx},${cy + low * 0.35} ${cx + w * 0.6},${cy + low} Z`);
+    const xL = (cx - w).toFixed(1), xR = (cx + w).toFixed(1);
+    if (h < 2.5) {
+      SET(this.#el.inner, 'd', '');
+      SET(this.#el.lips, 'd', `M${xL} ${ly.toFixed(1)} Q${cx} ${(cy + 3 + avg * 7).toFixed(1)} ${xR} ${ry.toFixed(1)}`);
+      SET(this.#el.barsG, 'opacity', '0');
+      return;
+    }
+    const up = 2 + h * 0.25, low = 2 + h + Math.max(0, avg) * 2;
+    const opening = `M${xL} ${ly.toFixed(1)} Q${cx} ${(cy - up).toFixed(1)} ${xR} ${ry.toFixed(1)} Q${cx} ${(cy + low).toFixed(1)} ${xL} ${ly.toFixed(1)} Z`;
+    SET(this.#el.inner, 'd', opening);
+    SET(this.#el.lips, 'd', opening);
+    const t = performance.now() / 1000, e = this.#energy;
+    const mid = cy + (low - up) / 2, room = Math.max(2, (low + up) * 0.55);
+    this.#el.bars.forEach((r, i) => {
+      const bh = Math.max(2, room * (0.35 + 0.65 * Math.abs(Math.sin(t * (9 + i * 3) + i)) * (0.4 + e)));
+      SET(r, 'height', Math.min(room, bh).toFixed(1));
+      SET(r, 'y', (mid - Math.min(room, bh) / 2).toFixed(1));
+    });
+    SET(this.#el.barsG, 'opacity', this.state === 'speaking' ? '0.9' : '0');
   }
 }

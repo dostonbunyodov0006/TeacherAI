@@ -652,3 +652,12 @@ dialog.subject-picker::backdrop { background: #04070dcc; backdrop-filter: blur(3
   font-weight: 800; letter-spacing: 1px; color: #fff; margin-bottom: 4px; }
 .sp-flag.en { background: linear-gradient(135deg, #1f4fa8, #c8102e); }
 .sp-flag.ru { background: linear-gradient(180deg, #ffffff 0 33%, #0039a6 33% 66%, #d52b1e 66%); color: #0b1220; text-shadow: 0 0 3px #fff; }
+
+/* ===== Robot Teacher: no suit details on the white robot body; warm, softly blurred room like the reference ===== */
+.body-scene #b-shirt, .body-scene #b-collar, .body-scene #b-tie, .body-scene #b-knot, .body-scene #b-lapel-l, .body-scene #b-lapel-r,
+.body-scene #b-pocket, .body-scene #b-square, .body-scene #b-btn1, .body-scene #b-btn2, .body-scene #b-hem,
+.body-scene #b-crease-l, .body-scene #b-crease-r { display: none; }
+.call-card:not(.wide) .scene .room { filter: blur(3.2px) brightness(1.02) saturate(.85) sepia(.18); }
+.call-card { background: linear-gradient(180deg, #57524d 0%, #3b3733 70%, #2c2926 100%); }
+.scene .room .mood { mix-blend-mode: normal; }
+.call-card .avatar-wrap { height: 92%; }

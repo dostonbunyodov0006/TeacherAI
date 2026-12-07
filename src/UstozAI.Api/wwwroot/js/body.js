@@ -28,12 +28,12 @@ const ROOM = `
   <linearGradient id="bFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4a33"/><stop offset="1" stop-color="#3a2618"/></linearGradient>
   <linearGradient id="bWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a36"/><stop offset="1" stop-color="#4e3020"/></linearGradient>
   <linearGradient id="bWoodSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a3822"/><stop offset=".5" stop-color="#8d5d38"/><stop offset="1" stop-color="#4a2e1c"/></linearGradient>
-  <linearGradient id="bSuit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4777"/><stop offset="1" stop-color="#18264a"/></linearGradient>
-  <linearGradient id="bSuitSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a2a50"/><stop offset=".45" stop-color="#2c4374"/><stop offset="1" stop-color="#16223f"/></linearGradient>
-  <linearGradient id="bLapel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a5590"/><stop offset="1" stop-color="#1c2b4f"/></linearGradient>
-  <linearGradient id="bPants" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#18223d"/><stop offset=".5" stop-color="#2a3a63"/><stop offset="1" stop-color="#151e36"/></linearGradient>
-  <linearGradient id="bThigh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a64a0"/><stop offset="1" stop-color="#2c3f6e"/></linearGradient>
-  <linearGradient id="bShoe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3420"/><stop offset="1" stop-color="#24140b"/></linearGradient>
+  <linearGradient id="bSuit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e9edf2"/><stop offset="1" stop-color="#b9c1cc"/></linearGradient>
+  <linearGradient id="bSuitSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b3bbc6"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#aeb6c2"/></linearGradient>
+  <linearGradient id="bLapel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e9edf2"/><stop offset="1" stop-color="#b9c1cc"/></linearGradient>
+  <linearGradient id="bPants" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b3bbc6"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#aeb6c2"/></linearGradient>
+  <linearGradient id="bThigh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e9edf2"/><stop offset="1" stop-color="#b9c1cc"/></linearGradient>
+  <linearGradient id="bShoe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4d535d"/><stop offset="1" stop-color="#1a1d22"/></linearGradient>
   <linearGradient id="bCushion" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a3283d"/><stop offset="1" stop-color="#5e1222"/></linearGradient>
   <linearGradient id="bShirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d6dde9"/></linearGradient>
   <pattern id="bTie" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
@@ -51,7 +51,7 @@ const ROOM = `
   <pattern id="bCloth" width="16" height="16" patternUnits="userSpaceOnUse">
     <rect width="16" height="16" fill="#b5283c"/><rect x="0" y="0" width="16" height="3" fill="#e2b13c"/><rect x="0" y="8" width="16" height="2" fill="#1f4f9a"/>
   </pattern>
-  <radialGradient id="bSkin" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#f3caa6"/><stop offset="1" stop-color="#c88d66"/></radialGradient>
+  <radialGradient id="bSkin" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#f4f6f9"/><stop offset="1" stop-color="#9aa3b0"/></radialGradient>
   <radialGradient id="bPorcelain" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#e8eef7"/><stop offset="1" stop-color="#b9c6da"/></radialGradient>
   <radialGradient id="bShadow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
   <g id="bPaxta"><circle r="3.2" fill="#1f4fa8"/><circle cx="-3" cy="-2.6" r="2.2" fill="#2a63c2"/><circle cx="3" cy="-2.6" r="2.2" fill="#2a63c2"/>
@@ -152,52 +152,52 @@ const ROOM = `
   <g id="b-pot-steam" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0"><path/><path/></g>
 <g id="b-fig">
   <!-- legs: thigh (foreshortened when sitting) + shin, trouser crease, knee cap, leather shoes -->
-  <path id="b-shin-l" fill="url(#bPants)" stroke="#0f1628" stroke-width="1.2"/>
-  <path id="b-shin-r" fill="url(#bPants)" stroke="#0f1628" stroke-width="1.2"/>
+  <path id="b-shin-l" fill="url(#bPants)" stroke="#8d96a3" stroke-width="1.2"/>
+  <path id="b-shin-r" fill="url(#bPants)" stroke="#8d96a3" stroke-width="1.2"/>
   <path id="b-crease-l" stroke="#3d5288" stroke-width="1.2" fill="none" opacity=".8"/>
   <path id="b-crease-r" stroke="#3d5288" stroke-width="1.2" fill="none" opacity=".8"/>
   <g id="b-shoe-l"><path d="M-17 -6 C-17 -12 17 -12 17 -6 L19 6 C19 11 -19 11 -19 6 Z" fill="url(#bShoe)"/>
     <path d="M-19 6 C-19 11 19 11 19 6" fill="none" stroke="#120a05" stroke-width="3"/><ellipse cx="-4" cy="-4" rx="7" ry="2" fill="#fff" opacity=".22"/></g>
   <g id="b-shoe-r"><path d="M-17 -6 C-17 -12 17 -12 17 -6 L19 6 C19 11 -19 11 -19 6 Z" fill="url(#bShoe)"/>
     <path d="M-19 6 C-19 11 19 11 19 6" fill="none" stroke="#120a05" stroke-width="3"/><ellipse cx="4" cy="-4" rx="7" ry="2" fill="#fff" opacity=".22"/></g>
-  <path id="b-thigh-l" fill="url(#bThigh)" stroke="#0f1628" stroke-width="1.2"/>
-  <path id="b-thigh-r" fill="url(#bThigh)" stroke="#0f1628" stroke-width="1.2"/>
-  <ellipse id="b-knee-l" rx="22" ry="11" fill="#4a64a0" opacity=".55"/>
-  <ellipse id="b-knee-r" rx="22" ry="11" fill="#4a64a0" opacity=".55"/>
+  <path id="b-thigh-l" fill="url(#bThigh)" stroke="#8d96a3" stroke-width="1.2"/>
+  <path id="b-thigh-r" fill="url(#bThigh)" stroke="#8d96a3" stroke-width="1.2"/>
+  <ellipse id="b-knee-l" rx="22" ry="11" fill="#2f343c" opacity=".9"/>
+  <ellipse id="b-knee-r" rx="22" ry="11" fill="#2f343c" opacity=".9"/>
   <!-- neck + torso -->
-  <rect id="b-neck" width="36" height="34" rx="10" fill="url(#bSkin)"/>
-  <path id="b-torso" fill="url(#bSuit)" stroke="#0e1730" stroke-width="1.4"/>
+  <rect id="b-neck" width="36" height="34" rx="10" fill="#2f343c"/>
+  <path id="b-torso" fill="url(#bSuit)" stroke="#8d96a3" stroke-width="1.4"/>
   <path id="b-shirt" fill="url(#bShirt)"/>
   <path id="b-collar" fill="#ffffff" stroke="#c9cfd9" stroke-width="1"/>
   <path id="b-tie" fill="url(#bTie)" stroke="#4a0f22" stroke-width=".8"/>
   <path id="b-knot" fill="#7d1f3b"/>
-  <path id="b-lapel-l" fill="url(#bLapel)" stroke="#0e1730" stroke-width="1"/>
-  <path id="b-lapel-r" fill="url(#bLapel)" stroke="#0e1730" stroke-width="1"/>
-  <path id="b-pocket" fill="none" stroke="#0e1730" stroke-width="1.4"/>
+  <path id="b-lapel-l" fill="url(#bLapel)" stroke="#8d96a3" stroke-width="1"/>
+  <path id="b-lapel-r" fill="url(#bLapel)" stroke="#8d96a3" stroke-width="1"/>
+  <path id="b-pocket" fill="none" stroke="#8d96a3" stroke-width="1.4"/>
   <path id="b-square" fill="#f4f6fa"/>
-  <path id="b-hem" fill="none" stroke="#0e1730" stroke-width="1.4" opacity=".8"/>
+  <path id="b-hem" fill="none" stroke="#8d96a3" stroke-width="1.4" opacity=".8"/>
   <circle id="b-btn1" r="3.4" fill="#0d1428"/><circle id="b-btn2" r="3.4" fill="#0d1428"/>
   <!-- left arm (viewer's left) -->
-  <path id="b-upper-l" fill="url(#bSuitSide)" stroke="#0e1730" stroke-width="1.2"/>
-  <circle id="b-elbow-l" r="13.4" fill="url(#bSuitSide)"/>
-  <path id="b-fore-l" fill="url(#bSuitSide)" stroke="#0e1730" stroke-width="1.2"/>
-  <circle id="b-cuff-l" r="9.5" fill="#f4f6fa" stroke="#c9cfd9" stroke-width="1"/>
+  <path id="b-upper-l" fill="url(#bSuitSide)" stroke="#8d96a3" stroke-width="1.2"/>
+  <circle id="b-elbow-l" r="14" fill="#2f343c"/>
+  <path id="b-fore-l" fill="url(#bSuitSide)" stroke="#8d96a3" stroke-width="1.2"/>
+  <circle id="b-cuff-l" r="9.5" fill="#2f343c"/>
   <g id="b-hand-l">${hand('bSkin')}</g>
 </g>`;
 
 // Drawn ABOVE the head layer: the right arm and the piala (so the cup at the lips isn't hidden behind the face).
 const FRONT = `
 <defs>
-  <radialGradient id="fSkin" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#f3caa6"/><stop offset="1" stop-color="#c88d66"/></radialGradient>
-  <linearGradient id="fSuitSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a2a50"/><stop offset=".45" stop-color="#2c4374"/><stop offset="1" stop-color="#16223f"/></linearGradient>
+  <radialGradient id="fSkin" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#f4f6f9"/><stop offset="1" stop-color="#9aa3b0"/></radialGradient>
+  <linearGradient id="fSuitSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b3bbc6"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#aeb6c2"/></linearGradient>
   <radialGradient id="fPorcelain" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#e8eef7"/><stop offset="1" stop-color="#b9c6da"/></radialGradient>
   <radialGradient id="fTea" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#c47a28"/><stop offset="1" stop-color="#6b3a10"/></radialGradient>
 </defs>
 <g id="b-front-fig">
-  <path id="b-upper-r" fill="url(#fSuitSide)" stroke="#0e1730" stroke-width="1.2"/>
-  <circle id="b-elbow-r" r="13.4" fill="url(#fSuitSide)"/>
-  <path id="b-fore-r" fill="url(#fSuitSide)" stroke="#0e1730" stroke-width="1.2"/>
-  <circle id="b-cuff-r" r="9.5" fill="#f4f6fa" stroke="#c9cfd9" stroke-width="1"/>
+  <path id="b-upper-r" fill="url(#fSuitSide)" stroke="#8d96a3" stroke-width="1.2"/>
+  <circle id="b-elbow-r" r="14" fill="#2f343c"/>
+  <path id="b-fore-r" fill="url(#fSuitSide)" stroke="#8d96a3" stroke-width="1.2"/>
+  <circle id="b-cuff-r" r="9.5" fill="#2f343c"/>
   <g id="b-hand-r">${hand('fSkin')}</g>
 </g>
 <path id="b-stream" fill="none" stroke="#b5671d" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="7 3" opacity="0"/>
@@ -220,19 +220,19 @@ const FRONT = `
  * Two finger sets: .open (resting / reaching) and .grip (curled around the piala) — toggled per frame.
  */
 function hand(skin) {
-  const f = (d, w) => `<path d="${d}" stroke="#a9704c" stroke-width="${w + 1.4}" fill="none" stroke-linecap="round"/>`
+  const f = (d, w) => `<path d="${d}" stroke="#7d8693" stroke-width="${w + 1.4}" fill="none" stroke-linecap="round"/>`
                     + `<path d="${d}" stroke="url(#${skin})" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
   return `
-    <path d="M-10 -1 C-12.5 8 -12 16 -10 23 L9.5 23 C12 16 12.5 8 10 -1 Z" fill="url(#${skin})" stroke="#a9704c" stroke-width="1.2"/>
+    <path d="M-10 -1 C-12.5 8 -12 16 -10 23 L9.5 23 C12 16 12.5 8 10 -1 Z" fill="url(#${skin})" stroke="#7d8693" stroke-width="1.2"/>
     <g class="open">
       ${f('M6.8 21 Q8 30 7.6 38', 5.2)}${f('M2.2 22 Q2.6 32 2.2 41', 5.4)}${f('M-2.6 22 Q-3 31 -3.2 39', 5.2)}${f('M-7.2 20 Q-8.4 27 -8.8 34', 4.6)}
-      <path d="M7.6 37.5 l-.2 -2.6 M2.2 40.5 l0 -2.6 M-3.2 38.5 l0 -2.6 M-8.8 33.5 l0 -2.4" stroke="#f7dcc6" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M7.6 37.5 l-.2 -2.6 M2.2 40.5 l0 -2.6 M-3.2 38.5 l0 -2.6 M-8.8 33.5 l0 -2.4" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
     </g>
     <g class="grip" opacity="0">
       ${f('M6.8 21 Q10 28 5 31', 5.2)}${f('M2.2 22 Q5 30 0 33', 5.4)}${f('M-2.6 22 Q0 29 -4.6 31', 5.2)}${f('M-7.2 20 Q-5.6 26 -9 27', 4.6)}
     </g>
     ${f('M9.5 5 Q17 13 15 24', 5.6)}
-    <path d="M-8.5 19.5 Q0 22.5 8.5 19.5" fill="none" stroke="#a9704c" stroke-width="1" opacity=".5"/>`;
+    <path d="M-8.5 19.5 Q0 22.5 8.5 19.5" fill="none" stroke="#7d8693" stroke-width="1" opacity=".5"/>`;
 }
 
 /** Filled limb segment P→Q (widths w1 at P, w2 at Q) with rounded ends. */
