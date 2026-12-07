@@ -140,13 +140,13 @@ const SVG = `
       <stop offset="0" stop-color="#5b616c"/><stop offset=".6" stop-color="#2f343c"/><stop offset="1" stop-color="#16191e"/>
     </radialGradient>
     <radialGradient id="rbSocket" cx="50%" cy="45%" r="55%">
-      <stop offset=".72" stop-color="#3a3f47"/><stop offset=".9" stop-color="#23272e"/><stop offset="1" stop-color="#15181c"/>
+      <stop offset=".72" stop-color="#5a6069"/><stop offset=".9" stop-color="#454a52"/><stop offset="1" stop-color="#363a41"/>
     </radialGradient>
     <radialGradient id="rbEye" cx="42%" cy="38%" r="65%">
       <stop offset="0" stop-color="#1d2733"/><stop offset=".7" stop-color="#090c11"/><stop offset="1" stop-color="#000"/>
     </radialGradient>
     <radialGradient id="rbIris" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#0b1622"/><stop offset=".75" stop-color="#16324d"/><stop offset="1" stop-color="#245079" stop-opacity=".7"/>
+      <stop offset="0" stop-color="#0d1a28"/><stop offset=".7" stop-color="#24507a"/><stop offset="1" stop-color="#4c86b8" stop-opacity=".85"/>
     </radialGradient>
     <radialGradient id="rbGlow" cx="50%" cy="50%" r="50%">
       <stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
@@ -219,8 +219,8 @@ const SVG = `
         <ellipse cx="272" cy="252" rx="28" ry="13" fill="#ff3b30" opacity=".45"/>
       </g>
       <!-- LED brows -->
-      <path id="brow-l" fill="none" stroke="#2f343c" stroke-width="7" stroke-linecap="round"/>
-      <path id="brow-r" fill="none" stroke="#2f343c" stroke-width="7" stroke-linecap="round"/>
+      <path id="brow-l" fill="none" stroke="#a7afbb" stroke-width="4.5" stroke-linecap="round"/>
+      <path id="brow-r" fill="none" stroke="#a7afbb" stroke-width="4.5" stroke-linecap="round"/>
       <!-- eyes: dark socket ring, glossy black eye, iris, highlights, shutter lids -->
       <circle cx="146" cy="192" r="50" fill="url(#rbSocket)"/>
       <circle cx="254" cy="192" r="50" fill="url(#rbSocket)"/>
@@ -228,18 +228,18 @@ const SVG = `
       <circle cx="254" cy="192" r="37" fill="url(#rbEye)"/>
       <g clip-path="url(#rb-eye-clip-l)">
         <g id="iris-l" class="pupil"><circle cx="146" cy="192" r="23" fill="url(#rbIris)"/><circle class="pupil-core" cx="146" cy="192" r="11" fill="#000"/>
-          <circle cx="157" cy="179" r="9" fill="#fff" opacity=".95"/><circle cx="137" cy="203" r="4" fill="#fff" opacity=".75"/></g>
-        <path id="lid-top-l" fill="#2c3037"/><path id="lid-low-l" fill="#2c3037"/>
+          <circle cx="158" cy="178" r="12" fill="#fff"/><circle cx="135" cy="205" r="5" fill="#fff" opacity=".85"/><circle cx="160" cy="203" r="2.6" fill="#fff" opacity=".7"/></g>
+        <path id="lid-top-l" fill="#4a5058"/><path id="lid-low-l" fill="#4a5058"/>
       </g>
       <g clip-path="url(#rb-eye-clip-r)">
         <g id="iris-r" class="pupil"><circle cx="254" cy="192" r="23" fill="url(#rbIris)"/><circle class="pupil-core" cx="254" cy="192" r="11" fill="#000"/>
-          <circle cx="265" cy="179" r="9" fill="#fff" opacity=".95"/><circle cx="245" cy="203" r="4" fill="#fff" opacity=".75"/></g>
-        <path id="lid-top-r" fill="#2c3037"/><path id="lid-low-r" fill="#2c3037"/>
+          <circle cx="266" cy="178" r="12" fill="#fff"/><circle cx="243" cy="205" r="5" fill="#fff" opacity=".85"/><circle cx="268" cy="203" r="2.6" fill="#fff" opacity=".7"/></g>
+        <path id="lid-top-r" fill="#4a5058"/><path id="lid-low-r" fill="#4a5058"/>
       </g>
       <!-- mouth: a small dark opening with "voice bars", a smile line when closed -->
       <path id="mouth-inner" fill="#1c2026"/>
       <g id="mouth-bars" fill="#38bdf8" opacity="0"><rect x="190" width="4" rx="2"/><rect x="198" width="4" rx="2"/><rect x="206" width="4" rx="2"/></g>
-      <path id="lips" fill="none" stroke="#2c3037" stroke-width="4.5" stroke-linecap="round"/>
+      <path id="lips" fill="none" stroke="#3a3f47" stroke-width="4" stroke-linecap="round"/>
     </g>
   </g>
 
@@ -505,7 +505,7 @@ export class Avatar {
     this.#drawBrows(f);
     this.#drawEyes(f);
     SET(this.#el.flush, 'opacity', clamp(f.flush, 0, 1).toFixed(2));
-    SET(this.#el.blush, 'opacity', clamp(f.blush, 0, 1).toFixed(2));
+    SET(this.#el.blush, 'opacity', clamp(Math.max(f.blush, 0.35 - f.flush), 0, 1).toFixed(2));
     this.#drawMouth(c, f);
     requestAnimationFrame(this.#tick);
   };
@@ -563,12 +563,12 @@ export class Avatar {
     const fu = clamp(f.furrow, -1, 1.2);
     const brow = (outerX, innerX, y, raise) => {
       const oy = y - raise * 13;
-      const iy = y - raise * 10 + fu * 11;
+      const iy = y - raise * 10 + fu * 6;
       const mx = (outerX + innerX) / 2, my = Math.min(oy, iy) - 7 + fu * 2;
       return `M${outerX} ${oy.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${innerX} ${iy.toFixed(1)}`;
     };
-    SET(this.#el.browL, 'd', brow(118, 172, 128, f.browL));
-    SET(this.#el.browR, 'd', brow(282, 228, 128, f.browR));
+    SET(this.#el.browL, 'd', brow(124, 168, 122, f.browL));
+    SET(this.#el.browR, 'd', brow(276, 232, 122, f.browR));
   }
 
   /** Big glossy eyes: the iris + highlights look around; dark shutter lids blink, squint, slant with the mood. */
@@ -580,7 +580,7 @@ export class Avatar {
     const eye = (top, low, cx, lid, innerSide) => {
       const closed = clamp(1 - lid, 0, 1);
       const edge = cy - R - 2 + closed * (2 * R + 4) + clamp(f.squint, 0, 1) * R * 0.22;
-      const tilt = fu * 13;                                    // + : the inner corner comes down (angry)
+      const tilt = fu > 0 ? Math.max(0, fu - 0.35) * 16 : fu * 6;   // only real anger slants the lids — friendly otherwise
       const yIn = edge + tilt, yOut = edge - tilt * 0.35;
       const [yL, yR] = innerSide > 0 ? [yOut, yIn] : [yIn, yOut];
       const x0 = cx - R - 6, x1 = cx + R + 6, top0 = cy - R - 20;
@@ -602,11 +602,12 @@ export class Avatar {
     const h = 22 * c.open;
     const corner = (s) => -clamp(s, -1, 1.3) * 7 * (1 - c.open * 0.5);
     const ly = cy + corner(f.smileL), ry = cy + corner(f.smileR);
-    const avg = (f.smileL + f.smileR) / 2;
+    const kind = 0.3 * (1 - clamp(this.anger / 10, 0, 1));         // Teacher is kind by nature: a little smile
+    const avg = (f.smileL + f.smileR) / 2 + kind;
     const xL = (cx - w).toFixed(1), xR = (cx + w).toFixed(1);
     if (h < 2.5) {
       SET(this.#el.inner, 'd', '');
-      SET(this.#el.lips, 'd', `M${xL} ${ly.toFixed(1)} Q${cx} ${(cy + 3 + avg * 7).toFixed(1)} ${xR} ${ry.toFixed(1)}`);
+      SET(this.#el.lips, 'd', `M${xL} ${(ly - kind * 4).toFixed(1)} Q${cx} ${(cy + 4 + avg * 9).toFixed(1)} ${xR} ${(ry - kind * 4).toFixed(1)}`);
       SET(this.#el.barsG, 'opacity', '0');
       return;
     }

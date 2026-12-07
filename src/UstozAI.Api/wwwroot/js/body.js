@@ -11,8 +11,8 @@
 const SVGNS = 'http://www.w3.org/2000/svg';
 const VB_W = 680, VB_H = 620;
 const HEAD_ANCHOR = { x: 200 / 400, y: 345 / 460 };      // collar point inside the avatar's own viewBox
-const HEAD_W = 214;                                        // avatar host width in scene units (head ≈ 107 wide)
-const UPPER = 92, FORE = 84, THIGH = 104, SHIN = 100, TORSO = 150;
+const HEAD_W = 262;                                                  // avatar host width in scene units (head ≈ 107 wide)
+const UPPER = 92, FORE = 84, THIGH = 90, SHIN = 82, TORSO = 150;
 const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -156,17 +156,18 @@ const ROOM = `
   <path id="b-shin-r" fill="url(#bPants)" stroke="#8d96a3" stroke-width="1.2"/>
   <path id="b-crease-l" stroke="#3d5288" stroke-width="1.2" fill="none" opacity=".8"/>
   <path id="b-crease-r" stroke="#3d5288" stroke-width="1.2" fill="none" opacity=".8"/>
-  <g id="b-shoe-l"><path d="M-17 -6 C-17 -12 17 -12 17 -6 L19 6 C19 11 -19 11 -19 6 Z" fill="url(#bShoe)"/>
-    <path d="M-19 6 C-19 11 19 11 19 6" fill="none" stroke="#120a05" stroke-width="3"/><ellipse cx="-4" cy="-4" rx="7" ry="2" fill="#fff" opacity=".22"/></g>
-  <g id="b-shoe-r"><path d="M-17 -6 C-17 -12 17 -12 17 -6 L19 6 C19 11 -19 11 -19 6 Z" fill="url(#bShoe)"/>
-    <path d="M-19 6 C-19 11 19 11 19 6" fill="none" stroke="#120a05" stroke-width="3"/><ellipse cx="4" cy="-4" rx="7" ry="2" fill="#fff" opacity=".22"/></g>
+  <g id="b-shoe-l"><path d="M-22 6 C-22 -17 22 -17 22 6 Z" fill="url(#bShoe)"/><rect x="-24" y="4" width="48" height="8" rx="4" fill="#15181c"/><ellipse cx="-7" cy="-6" rx="8" ry="3" fill="#fff" opacity=".25"/></g>
+  <g id="b-shoe-r"><path d="M-22 6 C-22 -17 22 -17 22 6 Z" fill="url(#bShoe)"/><rect x="-24" y="4" width="48" height="8" rx="4" fill="#15181c"/><ellipse cx="-7" cy="-6" rx="8" ry="3" fill="#fff" opacity=".25"/></g>
   <path id="b-thigh-l" fill="url(#bThigh)" stroke="#8d96a3" stroke-width="1.2"/>
   <path id="b-thigh-r" fill="url(#bThigh)" stroke="#8d96a3" stroke-width="1.2"/>
-  <ellipse id="b-knee-l" rx="22" ry="11" fill="#2f343c" opacity=".9"/>
-  <ellipse id="b-knee-r" rx="22" ry="11" fill="#2f343c" opacity=".9"/>
+  <ellipse id="b-knee-l" rx="17" ry="15" fill="url(#bShoe)"/>
+  <ellipse id="b-knee-r" rx="17" ry="15" fill="url(#bShoe)"/>
   <!-- neck + torso -->
   <rect id="b-neck" width="36" height="34" rx="10" fill="#2f343c"/>
   <path id="b-torso" fill="url(#bSuit)" stroke="#8d96a3" stroke-width="1.4"/>
+  <path id="b-belly" fill="url(#bShoe)"/>
+  <circle id="b-chest-glow" r="17" fill="#38bdf8" opacity=".3"/><circle id="b-chest" r="8" fill="#38bdf8"/>
+  <circle id="b-shoulder-l" r="15" fill="url(#bShoe)"/><circle id="b-shoulder-r" r="15" fill="url(#bShoe)"/>
   <path id="b-shirt" fill="url(#bShirt)"/>
   <path id="b-collar" fill="#ffffff" stroke="#c9cfd9" stroke-width="1"/>
   <path id="b-tie" fill="url(#bTie)" stroke="#4a0f22" stroke-width=".8"/>
@@ -179,7 +180,7 @@ const ROOM = `
   <circle id="b-btn1" r="3.4" fill="#0d1428"/><circle id="b-btn2" r="3.4" fill="#0d1428"/>
   <!-- left arm (viewer's left) -->
   <path id="b-upper-l" fill="url(#bSuitSide)" stroke="#8d96a3" stroke-width="1.2"/>
-  <circle id="b-elbow-l" r="14" fill="#2f343c"/>
+  <circle id="b-elbow-l" r="12" fill="#2f343c"/>
   <path id="b-fore-l" fill="url(#bSuitSide)" stroke="#8d96a3" stroke-width="1.2"/>
   <circle id="b-cuff-l" r="9.5" fill="#2f343c"/>
   <g id="b-hand-l">${hand('bSkin')}</g>
@@ -195,7 +196,7 @@ const FRONT = `
 </defs>
 <g id="b-front-fig">
   <path id="b-upper-r" fill="url(#fSuitSide)" stroke="#8d96a3" stroke-width="1.2"/>
-  <circle id="b-elbow-r" r="14" fill="#2f343c"/>
+  <circle id="b-elbow-r" r="12" fill="#2f343c"/>
   <path id="b-fore-r" fill="url(#fSuitSide)" stroke="#8d96a3" stroke-width="1.2"/>
   <circle id="b-cuff-r" r="9.5" fill="#2f343c"/>
   <g id="b-hand-r">${hand('fSkin')}</g>
@@ -292,7 +293,7 @@ export class BodyDirector {
     for (const id of ['kurpacha', 'chair', 'table', 'fig', 'thigh-l', 'thigh-r', 'shin-l', 'shin-r', 'crease-l', 'crease-r',
                       'knee-l', 'knee-r', 'shoe-l', 'shoe-r', 'neck', 'torso', 'shirt', 'collar', 'tie', 'knot', 'lapel-l', 'lapel-r',
                       'pocket', 'square', 'hem', 'btn1', 'btn2', 'upper-l', 'fore-l', 'elbow-l', 'cuff-l', 'hand-l',
-                      'upper-r', 'fore-r', 'elbow-r', 'cuff-r', 'hand-r', 'piala', 'steam', 'front-fig', 'pot', 'pot-steam', 'pot-shadow',
+                      'upper-r', 'fore-r', 'elbow-r', 'cuff-r', 'hand-r', 'piala', 'steam', 'front-fig', 'belly', 'chest', 'chest-glow', 'shoulder-l', 'shoulder-r', 'pot', 'pot-steam', 'pot-shadow',
                       'stream', 'tea', 'tea-shine'])
       this.#el[id] = this.#svg.querySelector('#b-' + id) ?? this.#front.querySelector('#b-' + id);
     requestAnimationFrame(this.#tick);
@@ -454,20 +455,28 @@ export class BodyDirector {
     };
     const [KL, AL] = leg(HL, -1), [KR, AR] = leg(HR, 1);
     for (const [k, H, K, A] of [['l', HL, KL, AL], ['r', HR, KR, AR]]) {
-      SET(el['thigh-' + k], 'd', limb(H, K, 46, 44));
-      SET(el['shin-' + k], 'd', limb(K, A, 34, 26));
+      SET(el['thigh-' + k], 'd', limb(H, K, 38, 34));
+      SET(el['shin-' + k], 'd', limb(K, A, 32, 28));
       SET(el['crease-' + k], 'd', `M${f1(K.x)} ${f1(K.y + 14)} L${f1(A.x)} ${f1(A.y - 8)}`);
       SET(el['knee-' + k], 'cx', f1(K.x)); SET(el['knee-' + k], 'cy', f1(K.y - 2));
-      SET(el['knee-' + k], 'opacity', (0.55 * p.sit).toFixed(2));
+      SET(el['knee-' + k], 'opacity', '1');
       SET(el['shoe-' + k], 'transform', `translate(${f1(A.x)} ${f1(A.y + 10)})`);
     }
 
     // ---- torso: navy two-button jacket, white shirt, burgundy tie, notch lapels, pocket square
     SET(el.neck, 'x', f1(N.x - 18)); SET(el.neck, 'y', f1(N.y - 22));
-    const hemY = hip.y + 18 - 16 * p.sit;                      // sitting: the jacket rides up onto the lap
-    SET(el.torso, 'd', `M${f1(SL.x - 8)} ${f1(SL.y - 2)} Q${f1(N.x)} ${f1(N.y + 2)} ${f1(SR.x + 8)} ${f1(SR.y - 2)} `
-      + `Q${f1(SR.x + 16)} ${f1(SR.y + 44)} ${f1(HR.x + 22)} ${f1(hemY)} L${f1(N.x + 4)} ${f1(hemY + 6)} L${f1(N.x - 4)} ${f1(hemY + 6)} `
-      + `L${f1(HL.x - 22)} ${f1(hemY)} Q${f1(SL.x - 16)} ${f1(SL.y + 44)} ${f1(SL.x - 8)} ${f1(SL.y - 2)} Z`);
+    const hemY = hip.y + 18 - 16 * p.sit;
+    // the robot's body: a white egg from the neck to the hips, a dark belly band, a chest light that pulses with the voice
+    const top = N.y + 2, bot = hip.y + 26 - 8 * p.sit;
+    SET(el.torso, 'd', `M${f1(N.x)} ${f1(top)} C${f1(N.x + 104)} ${f1(top + 4)} ${f1(N.x + 92)} ${f1(bot - 10)} ${f1(N.x)} ${f1(bot)} `
+      + `C${f1(N.x - 92)} ${f1(bot - 10)} ${f1(N.x - 104)} ${f1(top + 4)} ${f1(N.x)} ${f1(top)} Z`);
+    SET(el.belly, 'd', `M${f1(N.x - 66)} ${f1(bot - 42)} Q${f1(N.x)} ${f1(bot - 22)} ${f1(N.x + 66)} ${f1(bot - 42)} `
+      + `Q${f1(N.x + 48)} ${f1(bot + 1)} ${f1(N.x)} ${f1(bot)} Q${f1(N.x - 48)} ${f1(bot + 1)} ${f1(N.x - 66)} ${f1(bot - 42)} Z`);
+    const glow = 0.25 + 0.2 * Math.sin(time * 2.4);
+    SET(el.chest, 'cx', f1(N.x)); SET(el.chest, 'cy', f1(N.y + 46));
+    SET(el['chest-glow'], 'cx', f1(N.x)); SET(el['chest-glow'], 'cy', f1(N.y + 46)); SET(el['chest-glow'], 'opacity', glow.toFixed(2));
+    SET(el['shoulder-l'], 'cx', f1(SL.x)); SET(el['shoulder-l'], 'cy', f1(SL.y));
+    SET(el['shoulder-r'], 'cx', f1(SR.x)); SET(el['shoulder-r'], 'cy', f1(SR.y));
     SET(el.shirt, 'd', `M${f1(N.x - 22)} ${f1(N.y + 2)} L${f1(N.x)} ${f1(N.y + 96)} L${f1(N.x + 22)} ${f1(N.y + 2)} Z`);
     SET(el.collar, 'd', `M${f1(N.x - 18)} ${f1(N.y - 4)} L${f1(N.x)} ${f1(N.y + 14)} L${f1(N.x - 8)} ${f1(N.y + 26)} L${f1(N.x - 24)} ${f1(N.y + 6)} Z `
       + `M${f1(N.x + 18)} ${f1(N.y - 4)} L${f1(N.x)} ${f1(N.y + 14)} L${f1(N.x + 8)} ${f1(N.y + 26)} L${f1(N.x + 24)} ${f1(N.y + 6)} Z`);
@@ -484,7 +493,7 @@ export class BodyDirector {
     SET(el.btn2, 'cx', f1(N.x + 4)); SET(el.btn2, 'cy', f1(N.y + 134));
 
     // ---- arms: IK to a target, or a rest pose (sitting: palms on the knees; standing: along the body)
-    const mouth = { x: N.x + 6 + p.turn * 6, y: N.y + 14 };                       // the piala rim lands on the lips
+    const mouth = { x: N.x + 6 + p.turn * 6, y: N.y - 18 };                       // the piala rim lands on the lips
     const rest = (S, K, side) => p.sit > 0.5 ? { x: K.x + side * 4, y: K.y - 26 }
       : p.lie > 0.5 && side > 0 ? { x: hip.x + 26, y: hip.y - 6 }
       : p.lie > 0.5 ? { x: N.x - 30, y: N.y + 40 }
@@ -502,8 +511,8 @@ export class BodyDirector {
     const [ER, WR] = ik(SR, handTarget('r', SR, KR, 1), UPPER, FORE, -1);
     let handR = null;
     for (const [k, S, E, W, side] of [['l', SL, EL, WL, -1], ['r', SR, ER, WR, 1]]) {
-      SET(el['upper-' + k], 'd', limb(S, E, 32, 27));
-      SET(el['fore-' + k], 'd', limb(E, W, 27, 22));
+      SET(el['upper-' + k], 'd', limb(S, E, 22, 20));
+      SET(el['fore-' + k], 'd', limb(E, W, 20, 17));
       SET(el['elbow-' + k], 'cx', f1(E.x)); SET(el['elbow-' + k], 'cy', f1(E.y));
       const ang = Math.atan2(W.y - E.y, W.x - E.x);
       SET(el['cuff-' + k], 'cx', f1(W.x - Math.cos(ang) * 2)); SET(el['cuff-' + k], 'cy', f1(W.y - Math.sin(ang) * 2));
