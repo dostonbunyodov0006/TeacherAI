@@ -93,6 +93,18 @@ public class LanguageSchoolTests
         [new WritingItem("Write 3 sentences about your day.", "Use Present Simple")]);
 
     [Fact]
+    public void Homework_cannot_be_handed_in_half_done()
+    {
+        var c = Sample();
+        List<int?> six = [0, 1, 2, 3, 0, 1];
+        Assert.Null(HomeworkService.Missing(c, new([1], six, ["А — арбуз, Б — банан, В — вода"])));
+        Assert.Contains("yozma", HomeworkService.Missing(c, new([1], six, [""])));
+        Assert.Contains("yozma", HomeworkService.Missing(c, new([1], six, ["bilmayman"])));
+        Assert.Contains("2 ta savol", HomeworkService.Missing(c, new([null], [0, 1, 2, 3, 0], ["I get up at seven every day"])));
+        Assert.NotNull(HomeworkService.Missing(c, new(null, null, null)));
+    }
+
+    [Fact]
     public void Student_never_sees_the_answers_before_submitting()
     {
         var json = JsonSerializer.Serialize(HomeworkService.PublicView(Sample()), HomeworkService.Json);

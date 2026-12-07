@@ -48,7 +48,9 @@ public static class HomeworkEndpoints
         });
 
         g.MapPost("/{id:guid}/submit", async (Guid id, HomeworkAnswers answers, HttpContext http, HomeworkService svc, CancellationToken ct) =>
-            await svc.SubmitAsync(http.User.UserId(), id, answers, ct) is { } r ? Results.Ok(r) : Results.Conflict("Topshirib bo'lmaydi"))
+            await svc.MissingAsync(http.User.UserId(), id, answers, ct) is { } missing
+                ? Results.Problem(missing, statusCode: 400)
+                : await svc.SubmitAsync(http.User.UserId(), id, answers, ct) is { } r ? Results.Ok(r) : Results.Conflict("Topshirib bo'lmaydi"))
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(64 * 1024));          // answers are small
 
         g.MapPost("/{id:guid}/retry", async (Guid id, HttpContext http, HomeworkService svc, CancellationToken ct) =>

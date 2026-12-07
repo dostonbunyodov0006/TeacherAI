@@ -784,3 +784,18 @@ dialog.subject-picker::backdrop { background: #04070dcc; backdrop-filter: blur(3
 .board[data-type="code"] .board-body mark { background: none; color: #8ab4ff; }
 .board-body mark.pulse { animation: markInk 1.1s ease; }
 @keyframes markInk { 30% { color: #c2410c; text-decoration-color: #c2410c; } }
+
+/* homework: what's still missing is marked; the submit button looks inactive until everything is done */
+.hw-progress { margin: 6px 0 10px; }
+.hw-submit.not-ready { opacity: .55; filter: grayscale(.4); }
+.hw-mcq > li.missing { outline: 2px solid #f59e0b88; border-radius: 10px; padding: 6px 8px; background: #f59e0b12; }
+.hw-write.missing { outline: 2px solid #f59e0b; }
+/* narrow card (homework / board open): nothing spills out of it */
+.hw-write { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); line-height: 1.55; }
+.hw-write:focus { outline: 2px solid var(--accent); }
+.call-card .topic-pill { max-width: calc(100% - 24px); }
+.call-card .caption { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; max-width: calc(100% - 20px); }
+.stage.with-board .call-card .caption, .stage.with-homework .call-card .caption, .stage.with-notebook .call-card .caption {
+  font-size: 14px; -webkit-line-clamp: 4; }
+.talk-bar { max-width: 100%; }
+.talk-bar .status { max-width: 100%; padding: 0 6px; overflow-wrap: anywhere; }

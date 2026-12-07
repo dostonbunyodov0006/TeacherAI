@@ -185,6 +185,37 @@ public class HomeworkService(AppDbContext db, IJsonCompleter llm, HomeworkQueue 
         finally { Grading.TryRemove(id, out _); }
     }
 
+    /// <summary>Why these answers can't be handed in yet (null = complete): every question answered, every written task
+    /// actually written (at least a few words). Checked on the server too — the panel's button is only a convenience.</summary>
+    public static string? Missing(HomeworkContent c, HomeworkAnswers a)
+    {
+        static int Unanswered(int count, List<int?>? picks) =>
+            Enumerable.Range(0, count).Count(i => picks is null || i >= picks.Count || picks[i] is not >= 0);
+        var mcq = Unanswered(c.Reading?.Questions.Count ?? 0, a.Reading) + Unanswered(c.Tests.Count, a.Tests);
+        var writing = Enumerable.Range(0, c.Writing.Count).Count(i =>
+            !WrittenEnough(a.Writing is not null && i < a.Writing.Count ? a.Writing[i] : null));
+        if (mcq == 0 && writing == 0) return null;
+        var parts = new List<string>();
+        if (mcq > 0) parts.Add($"{mcq} ta savolga javob berilmagan");
+        if (writing > 0) parts.Add("yozma topshiriq bajarilmagan");
+        return "Uy ishi to'liq emas: " + string.Join(", ", parts) + ".";
+    }
+
+    /// <summary>A real attempt: at least 3 words and 10 letters (not "-", "bilmayman" or a single word).</summary>
+    public static bool WrittenEnough(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Count(w => w.Any(char.IsLetter));
+        return words >= 3 && text.Count(char.IsLetter) >= 10;
+    }
+
+    public async Task<string?> MissingAsync(Guid userId, Guid id, HomeworkAnswers answers, CancellationToken ct)
+    {
+        var json = await db.Homework.AsNoTracking().Where(h => h.Id == id && h.UserId == userId)
+            .Select(h => h.ContentJson).FirstOrDefaultAsync(ct);
+        return json is null ? null : Missing(JsonSerializer.Deserialize<HomeworkContent>(json, Json)!, answers);
+    }
+
     private async Task<HomeworkResult?> SubmitOnceAsync(Guid userId, Guid id, HomeworkAnswers answers, CancellationToken ct)
     {
         var hw = await db.Homework.FirstOrDefaultAsync(h => h.Id == id && h.UserId == userId, ct);

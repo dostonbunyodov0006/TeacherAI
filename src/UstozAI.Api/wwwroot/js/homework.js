@@ -176,26 +176,49 @@ export class HomeworkPanel {
     if (!done) {
       const submit = el('button', 'hw-submit', '📤 Topshirish');
       submit.type = 'submit';
-      const note = el('p', 'hw-muted', '');
-      form.append(submit, note);
+      const note = el('p', 'hw-muted hw-progress', '');
+      form.append(note, submit);
+      const pick = (key, n) => [...Array(n)].map((_, i) => { const r = form.querySelector(`input[name="${key}-${i}"]:checked`); return r ? Number(r.value) : null; });
+      const body = () => ({
+        reading: c.reading ? pick('r', c.reading.questions.length) : [],
+        tests: pick('t', c.tests.length),
+        writing: c.writing.map((_, i) => form.querySelector(`[name="w-${i}"]`).value),
+      });
+      // same rule as the server: at least 3 words and 10 letters — "-", "bilmayman" or one word isn't an answer
+      const written = (t) => (t.match(/\p{L}+/gu) || []).length >= 3 && (t.match(/\p{L}/gu) || []).length >= 10;
+      const check = (mark = false) => {
+        const b = body();
+        const total = b.reading.length + b.tests.length;
+        const answered = b.reading.concat(b.tests).filter((x) => x != null).length;
+        const wDone = b.writing.filter(written).length;
+        for (const li of form.querySelectorAll('.hw-mcq > li'))
+          li.classList.toggle('missing', mark && !li.querySelector('input:checked'));
+        form.querySelectorAll('.hw-write').forEach((ta, i) => ta.classList.toggle('missing', mark && !written(b.writing[i])));
+        const ok = answered === total && wDone === b.writing.length;
+        note.textContent = ok ? "✅ Hammasi bajarildi — topshirishingiz mumkin."
+          : `Bajarildi: ${answered}/${total} savol` + (b.writing.length ? ` · yozma ish ${wDone}/${b.writing.length}` : '') +
+            ". Topshirish uchun hamma savolga javob bering" + (b.writing.length ? " va yozma topshiriqni to'liq yozing." : '.');
+        submit.classList.toggle('not-ready', !ok);
+        return ok;
+      };
+      form.addEventListener('change', () => check(form.dataset.tried === '1'));
+      form.addEventListener('input', () => check(form.dataset.tried === '1'));
+      check();
       form.onsubmit = async (e) => {
         e.preventDefault();
-        const pick = (key, n) => [...Array(n)].map((_, i) => { const r = form.querySelector(`input[name="${key}-${i}"]:checked`); return r ? Number(r.value) : null; });
-        const body = {
-          reading: c.reading ? pick('r', c.reading.questions.length) : [],
-          tests: pick('t', c.tests.length),
-          writing: c.writing.map((_, i) => form.querySelector(`[name="w-${i}"]`).value),
-        };
-        const empty = body.tests.filter((x) => x == null).length + body.reading.filter((x) => x == null).length;
-        if (empty && !submit.dataset.sure) { submit.dataset.sure = '1'; note.textContent = `${empty} ta savolga javob berilmagan. Baribir topshirish uchun yana bosing.`; return; }
+        if (!check(true)) {
+          form.dataset.tried = '1';
+          form.querySelector('.missing')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
         submit.disabled = true; submit.textContent = '⏳ Tekshirilmoqda…';
         note.textContent = c.writing.length ? 'Yozma ishni AI tekshiryapti — bir necha soniya.' : '';
         try {
-          await auth.api(`/api/homework/${h.id}/submit`, { method: 'POST', body: JSON.stringify(body) });
+          await auth.api(`/api/homework/${h.id}/submit`, { method: 'POST', body: JSON.stringify(body()) });
           this.refreshCount();
           this.openItem(h.id);
           this.#panel.querySelector('.hw-body').scrollTop = 0;
-        } catch { submit.disabled = false; submit.textContent = '📤 Topshirish'; note.textContent = 'Topshirib bo\'lmadi — qayta urining.'; }
+        } catch { submit.disabled = false; submit.textContent = '📤 Topshirish'; check(true); }
       };
     }
     this.#body.replaceChildren(form);
