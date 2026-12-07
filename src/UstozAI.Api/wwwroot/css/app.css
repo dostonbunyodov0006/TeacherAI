@@ -800,3 +800,10 @@ dialog.subject-picker::backdrop { background: #04070dcc; backdrop-filter: blur(3
 .talk-bar { max-width: 100%; }
 .talk-bar .status { max-width: 100%; padding: 0 6px; overflow-wrap: anywhere; }
 #avatar #hand, #avatar #mouth-bars { display: none; }
+
+/* logo */
+.brand .logo { width: 32px; height: 32px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px #ffffff14, 0 4px 14px #0b2a5c88; }
+.brand-login { flex-direction: column; gap: 10px; font-size: 22px; text-align: center; }
+.brand-login .logo { width: 88px; height: 88px; box-shadow: 0 0 0 3px #ffffff18, 0 12px 40px #1f4fa866; }
+.card .brand-login + .muted { text-align: center; }
+.app.sb-collapsed .sidebar-head .brand .logo { width: 34px; height: 34px; }

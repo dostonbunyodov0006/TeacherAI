@@ -380,7 +380,7 @@ async function stopListening() {
 
 /** Human explanation of a browser speech-recognition failure. */
 function sttProblem(err) {
-  return `${sttProblemText(err)} 👉 Aniq sababni bilish uchun chap paneldagi «🎙 Mikrofon testi» tugmasini bosing.`;
+  return `${sttProblemText(err)} 👉 Aniq sababni bilish uchun chap pastdagi «🎙 Mikrofon» tugmasini bosing.`;
 }
 function sttProblemText(err) {
   const lang = { 'uz-UZ': "o'zbek", 'ru-RU': 'rus', 'en-US': 'ingliz' }[sttLang()] || sttLang();

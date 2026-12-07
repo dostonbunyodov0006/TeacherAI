@@ -4,7 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="author" content="Doston Bunyodov Bunyodovich">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%233a5590%27/%3E%3Ctext x=%2732%27 y=%2743%27 font-size=%2734%27 font-family=%27Arial%27 font-weight=%27700%27 text-anchor=%27middle%27 fill=%27white%27%3ET%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b2a5c">
+  <meta name="description" content="Teacher AI — ovozli til ustozingiz: ingliz va rus tili, 0 dan C2 gacha.">
+  <meta property="og:title" content="Teacher AI">
+  <meta property="og:description" content="Ovozli til ustozingiz — ingliz va rus tili, 0 dan C2 gacha">
+  <meta property="og:image" content="img/logo-512.png">
   <title>Teacher AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +23,7 @@
   <!-- ===== Login ===== -->
   <section id="login-view" class="login" hidden>
     <form id="login-form" class="card" autocomplete="on">
-      <div class="brand"><span class="dot"></span> Teacher AI</div>
+      <div class="brand brand-login"><img class="logo" src="img/logo-192.png" alt="" width="64" height="64"> Teacher AI</div>
       <p class="muted">Ovozli til ustozingiz — ingliz va rus tili, 0 dan C2 gacha</p>
       <label>Login <input name="username" autocomplete="username" required></label>
       <label>Parol <input name="password" type="password" autocomplete="current-password" required></label>
@@ -24,7 +32,7 @@
       <p class="switch">Akkauntingiz yo'qmi? <a href="#" id="to-register">Ro'yxatdan o'tish</a></p>
     </form>
     <form id="register-form" class="card" autocomplete="on" hidden>
-      <div class="brand"><span class="dot"></span> Teacher AI</div>
+      <div class="brand brand-login"><img class="logo" src="img/logo-192.png" alt="" width="64" height="64"> Teacher AI</div>
       <p class="muted">Faqat 3 ta narsa — qolganini Teacher birinchi darsda o'zi so'rab oladi 🙂</p>
       <label>Ismingiz <input name="name" autocomplete="given-name" required minlength="2" maxlength="40" placeholder="Masalan: Doston"></label>
       <label>Login <input name="username" autocomplete="username" required pattern="[A-Za-z0-9_.]{3,32}" placeholder="lotin harflari, raqam"></label>
@@ -41,7 +49,7 @@
     <div class="drop-hint" aria-hidden="true">Rasmni shu yerga tashlang — Ustoz ko'rib chiqadi</div>
     <aside id="sidebar" class="sidebar" aria-label="Suhbatlar tarixi">
       <div class="sidebar-head">
-        <div class="brand"><span class="dot"></span> <span class="label">Teacher AI</span></div>
+        <div class="brand"><img class="logo" src="img/logo-64.png" alt="Teacher AI" width="32" height="32"> <span class="label">Teacher AI</span></div>
         <button id="sidebar-toggle" class="sb-toggle" aria-label="Panelni yopish / ochish" title="Panelni yopish / ochish (Ctrl+B)">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/><path class="sb-chev" d="M15.5 10l-2 2 2 2"/></svg>
