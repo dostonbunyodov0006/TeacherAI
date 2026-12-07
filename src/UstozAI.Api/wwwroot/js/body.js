@@ -168,6 +168,13 @@ const ROOM = `
   <path id="b-belly" fill="url(#bShoe)"/>
   <circle id="b-chest-glow" r="17" fill="#38bdf8" opacity=".3"/><circle id="b-chest" r="8" fill="#38bdf8"/>
   <circle id="b-shoulder-l" r="15" fill="url(#bShoe)"/><circle id="b-shoulder-r" r="15" fill="url(#bShoe)"/>
+  <g id="b-scarf" class="acc acc-scarf">
+    <path class="scarf-a" d="M-40 -8 Q0 8 40 -8 L43 12 Q0 28 -43 12 Z"/>
+    <path class="scarf-b" d="M-41 0 Q0 16 41 0 L42 5 Q0 21 -42 5 Z"/>
+    <path class="scarf-a" d="M-34 10 L-14 12 L-18 66 L-38 63 Z"/>
+    <path class="scarf-b" d="M-35 32 L-16 34 L-16 40 L-35 38 Z"/>
+    <ellipse class="scarf-a" cx="-24" cy="12" rx="11" ry="8"/>
+  </g>
   <path id="b-shirt" fill="url(#bShirt)"/>
   <path id="b-collar" fill="#ffffff" stroke="#c9cfd9" stroke-width="1"/>
   <path id="b-tie" fill="url(#bTie)" stroke="#4a0f22" stroke-width=".8"/>
@@ -294,7 +301,7 @@ export class BodyDirector {
                       'knee-l', 'knee-r', 'shoe-l', 'shoe-r', 'neck', 'torso', 'shirt', 'collar', 'tie', 'knot', 'lapel-l', 'lapel-r',
                       'pocket', 'square', 'hem', 'btn1', 'btn2', 'upper-l', 'fore-l', 'elbow-l', 'cuff-l', 'hand-l',
                       'upper-r', 'fore-r', 'elbow-r', 'cuff-r', 'hand-r', 'piala', 'steam', 'front-fig', 'belly', 'chest', 'chest-glow', 'shoulder-l', 'shoulder-r', 'pot', 'pot-steam', 'pot-shadow',
-                      'stream', 'tea', 'tea-shine'])
+                      'stream', 'tea', 'tea-shine', 'scarf'])
       this.#el[id] = this.#svg.querySelector('#b-' + id) ?? this.#front.querySelector('#b-' + id);
     requestAnimationFrame(this.#tick);
   }
@@ -375,7 +382,7 @@ export class BodyDirector {
     this.#closeRect = { x: w.left - c.left, y: w.top - c.top, w: w.width, h: w.height };
     this.#mixTarget = 1;
     this.#card.classList.add('wide');
-    this.#card.querySelector('.scene .room')?.setAttribute('preserveAspectRatio', 'xMidYMax slice');   // floor matches the puppet
+    this.#card.querySelectorAll('.scene svg').forEach((v) => v.setAttribute('preserveAspectRatio', 'xMidYMax slice'));   // floor matches the puppet
   }
 
   /** Pour from the choynak until the piala is full, put the pot back, then take the piala and sip. */
@@ -433,7 +440,7 @@ export class BodyDirector {
     if (this.#mix > 0.001) this.#draw(performance.now() / 1000);
     else if (this.#card.classList.contains('wide')) {
       this.#card.classList.remove('wide'); this.#wrap.removeAttribute('style');
-      this.#card.querySelector('.scene .room')?.setAttribute('preserveAspectRatio', 'xMidYMid slice');   // close-up: keep the chalkboard in view
+      this.#card.querySelectorAll('.scene svg').forEach((v) => v.setAttribute('preserveAspectRatio', 'xMidYMid slice'));   // close-up: keep the chalkboard in view
     }
     requestAnimationFrame(this.#tick);
   };
@@ -469,6 +476,7 @@ export class BodyDirector {
 
     // ---- torso: navy two-button jacket, white shirt, burgundy tie, notch lapels, pocket square
     SET(el.neck, 'x', f1(N.x - 18)); SET(el.neck, 'y', f1(N.y - 22));
+    SET(el.scarf, 'transform', `translate(${f1(N.x)} ${f1(N.y + 6)})`);
     const hemY = hip.y + 18 - 16 * p.sit;
     // the robot's body: a white egg from the neck to the hips, a dark belly band, a chest light that pulses with the voice
     const top = N.y + 2, bot = hip.y + 26 - 8 * p.sit;

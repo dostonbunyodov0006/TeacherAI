@@ -5,6 +5,7 @@ import { SpeechPlayer } from './lipsync.js';
 import { Recorder } from './recorder.js';
 import { bindPushToTalk } from './ptt.js';
 import { Sidebar, longDate, shortDate, localISO } from './sidebar.js';
+import { SeasonDirector } from './season.js';
 import { MentorController, MOOD_LABEL } from './mentor.js';
 import { StageController } from './stage.js';
 import { ListeningController } from './listen.js';
@@ -146,6 +147,7 @@ async function enterApp(user) {
   };
   recorder = new Recorder();                        // must exist before ListeningController wires onLevel
   stage = new StageController({ avatarWrap: $('avatar-wrap'), pill: $('topic-pill') });
+  try { new SeasonDirector($('call-card'), $('season-btn')); } catch (e) { console.warn('season', e); }   // decoration only
   listener = new ListeningController({ avatar, recorder, avatarWrap: $('avatar-wrap'), clockEl: $('rec-clock'), waveCanvas: $('wave') });
   mentor = new MentorController(avatar, stage, { meter: $('anger-meter'), meterLabel: $('anger-label') });
   player.onChunkStart = (item) => {

@@ -170,6 +170,15 @@ const SVG = `
     <ellipse cx="160" cy="388" rx="34" ry="10" fill="#fff" opacity=".75" transform="rotate(-14 160 388)"/>
     <circle cx="106" cy="396" r="21" fill="url(#rbDark)"/><circle cx="100" cy="389" r="6" fill="#fff" opacity=".25"/>
     <circle cx="294" cy="396" r="21" fill="url(#rbDark)"/><circle cx="288" cy="389" r="6" fill="#fff" opacity=".25"/>
+    <!-- seasonal scarf (winter: red, autumn: mustard — colours from CSS) -->
+    <g class="acc acc-scarf">
+      <path class="scarf-a" d="M142 334 Q200 356 258 334 L264 366 Q200 390 136 366 Z"/>
+      <path class="scarf-b" d="M140 346 Q200 368 260 346 L262 354 Q200 376 138 354 Z"/>
+      <path class="scarf-a" d="M146 360 L176 362 L170 446 L140 442 Z"/>
+      <path class="scarf-b" d="M145 392 L173 394 L172 404 L144 402 Z M143 418 L171 420 L170 430 L142 428 Z"/>
+      <g class="scarf-b" stroke-width="2.4" stroke-linecap="round"><path d="M143 444 v8 M150 445 v8 M157 446 v8 M164 446 v8 M170 447 v7"/></g>
+      <ellipse class="scarf-a" cx="160" cy="364" rx="16" ry="12"/>
+    </g>
     <g id="chest">
       <circle cx="200" cy="414" r="15" fill="#2a2f37"/>
       <circle id="chest-glow" cx="200" cy="414" r="18" fill="#38bdf8" opacity=".25"/>
@@ -207,6 +216,25 @@ const SVG = `
     <ellipse cx="146" cy="104" rx="66" ry="24" fill="#fff" opacity=".85" transform="rotate(-18 146 104)"/>
     <ellipse cx="262" cy="92" rx="22" ry="8" fill="#fff" opacity=".55" transform="rotate(16 262 92)"/>
     <path d="M86 268 Q200 330 314 268" fill="none" stroke="#aab2bf" stroke-width="2" opacity=".35"/>
+    <!-- seasonal clothes (shown by CSS from the card's data-season) -->
+    <g class="acc acc-hat">
+      <path d="M84 98 C86 44 138 20 200 20 C262 20 314 44 316 98 Q200 76 84 98 Z" fill="#c62f3a"/>
+      <path d="M96 60 Q200 34 304 60" fill="none" stroke="#f3e9dc" stroke-width="7" opacity=".9"/>
+      <path d="M90 80 Q200 56 310 80" fill="none" stroke="#a52530" stroke-width="5" opacity=".7"/>
+      <path d="M70 92 Q200 66 330 92 L334 116 Q200 92 66 116 Z" fill="#b2262f"/>
+      <g stroke="#8e1d26" stroke-width="2.2" opacity=".7">${Array.from({ length: 21 }, (_, i) => {
+        const x = 76 + i * 12.4, y0 = 92 - Math.sin((i / 20) * Math.PI) * 24, y1 = 114 - Math.sin((i / 20) * Math.PI) * 22;
+        return `<path d="M${x.toFixed(1)} ${(y0 + 3).toFixed(1)} L${x.toFixed(1)} ${(y1 - 2).toFixed(1)}"/>`;
+      }).join('')}</g>
+      <circle cx="200" cy="20" r="19" fill="#f4f1ea"/><circle cx="194" cy="14" r="7" fill="#fff"/>
+      <g fill="#e2dccf"><circle cx="188" cy="26" r="3"/><circle cx="208" cy="28" r="3"/><circle cx="212" cy="14" r="2.6"/></g>
+    </g>
+    <g class="acc acc-flower" transform="translate(304 92) rotate(18)">
+      <path d="M0 4 C6 18 2 30 -6 38" stroke="#4f9a4a" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="4" cy="22" rx="7" ry="3.4" fill="#5fae55" transform="rotate(-30 4 22)"/>
+      ${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-9" rx="6" ry="9" fill="#f7a8c4" transform="rotate(${a})"/>`).join('')}
+      <circle r="5.5" fill="#ffd34d"/><circle cx="-1.5" cy="-1.5" r="1.8" fill="#fff6c2"/>
+    </g>
 
     <g id="face">
       <!-- cheeks: pink (shy / happy) and red (anger) -->

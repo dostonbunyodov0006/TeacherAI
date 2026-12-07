@@ -146,65 +146,48 @@
   <g stroke="#3a2818" stroke-width="1" opacity=".45"><path d="M-300 572 H980 M-300 602 H980"/>
     <path d="M60 548 L-40 640 M200 548 L160 640 M340 548 L340 640 M480 548 L520 640 M620 548 L720 640"/></g>
 
-  <!-- window (left) -->
-  <rect x="-70" y="96" width="150" height="250" fill="#000" opacity=".22" filter="url(#rSoft)"/>
-  <g>
-    <rect x="-80" y="80" width="150" height="250" rx="4" fill="url(#rSky)"/>
-    <g fill="#fff" opacity=".75"><ellipse cx="-20" cy="130" rx="30" ry="10"/><ellipse cx="10" cy="124" rx="22" ry="9"/></g>
-    <path d="M-80 300 q30 -30 60 -10 q30 -26 60 -4 q14 -6 30 4 V330 H-80 Z" fill="#6f9e6a" opacity=".9"/>
-    <rect x="-80" y="80" width="150" height="250" rx="4" fill="none" stroke="#efe9dc" stroke-width="9"/>
-    <path d="M-5 80 V330 M-80 205 H70" stroke="#efe9dc" stroke-width="6"/>
-    <rect x="-90" y="328" width="170" height="10" rx="3" fill="#e6dccb"/>
-    <!-- a small plant on the sill -->
-    <path d="M30 328 L26 304 L54 304 L50 328 Z" fill="#b5653a"/>
-    <path d="M40 304 C30 282 26 272 34 268 C38 282 40 292 40 304 C43 286 50 276 58 274 C60 286 50 296 40 304" fill="#4f9a5a"/>
-  </g>
-  <path d="M-80 120 L70 90 L230 640 L-60 640 Z" fill="url(#rBeam)"/>
+  <!-- window: drawn live by season.js in the .wx layer (sky, weather, glass); here only its shadow + light beam -->
+  <rect x="20" y="100" width="130" height="240" fill="#000" opacity=".22" filter="url(#rSoft)"/>
+  <path d="M12 120 L142 92 L300 640 L20 640 Z" fill="url(#rBeam)"/>
 
   <!-- alphabet strip above the board -->
   <g font-family="Arial, sans-serif" font-weight="700" font-size="17" text-anchor="middle">
     <g fill="#f6f1e4" stroke="#00000022">
-      <rect x="128" y="28" width="30" height="34" rx="4"/><rect x="166" y="28" width="30" height="34" rx="4"/><rect x="204" y="28" width="30" height="34" rx="4"/>
-      <rect x="242" y="28" width="30" height="34" rx="4"/><rect x="280" y="28" width="30" height="34" rx="4"/>
-      <rect x="370" y="28" width="30" height="34" rx="4"/><rect x="408" y="28" width="30" height="34" rx="4"/><rect x="446" y="28" width="30" height="34" rx="4"/>
-      <rect x="484" y="28" width="30" height="34" rx="4"/><rect x="522" y="28" width="30" height="34" rx="4"/>
+      <rect x="168" y="28" width="30" height="34" rx="44"/><rect x="206" y="28" width="30" height="34" rx="44"/><rect x="244" y="28" width="30" height="34" rx="44"/>
+      <rect x="282" y="28" width="30" height="34" rx="44"/><rect x="320" y="28" width="30" height="34" rx="44"/>
+      <rect x="370" y="28" width="30" height="34" rx="44"/><rect x="408" y="28" width="30" height="34" rx="44"/><rect x="446" y="28" width="30" height="34" rx="44"/>
+      <rect x="484" y="28" width="30" height="34" rx="44"/><rect x="522" y="28" width="30" height="34" rx="44"/>
     </g>
-    <text x="143" y="51" fill="#c0392b">Aa</text><text x="181" y="51" fill="#2d6fb8">Bb</text><text x="219" y="51" fill="#2f8a4f">Cc</text>
-    <text x="257" y="51" fill="#c27b12">Dd</text><text x="295" y="51" fill="#7a3fa0">Ee</text>
+    <text x="183" y="51" fill="#c0392b">Aa</text><text x="221" y="51" fill="#2d6fb8">Bb</text><text x="259" y="51" fill="#2f8a4f">Cc</text>
+    <text x="297" y="51" fill="#c27b12">Dd</text><text x="335" y="51" fill="#7a3fa0">Ee</text>
     <text x="385" y="51" fill="#c0392b">Аа</text><text x="423" y="51" fill="#2d6fb8">Бб</text><text x="461" y="51" fill="#2f8a4f">Вв</text>
     <text x="499" y="51" fill="#c27b12">Гг</text><text x="537" y="51" fill="#7a3fa0">Дд</text>
   </g>
 
   <!-- chalkboard -->
-  <rect x="108" y="84" width="464" height="318" rx="6" fill="#000" opacity=".3" filter="url(#rSoft)"/>
-  <rect x="104" y="76" width="472" height="322" rx="6" fill="url(#rWood)"/>
-  <rect x="116" y="88" width="448" height="298" rx="3" fill="url(#rBoard)"/>
-  <ellipse cx="200" cy="170" rx="120" ry="60" fill="url(#rSmudge)"/>
+  <rect x="166" y="84" width="412" height="318" rx="6" fill="#000" opacity=".3" filter="url(#rSoft)"/>
+  <rect x="162" y="76" width="416" height="322" rx="6" fill="url(#rWood)"/>
+  <rect x="174" y="88" width="392" height="298" rx="3" fill="url(#rBoard)"/>
+  <ellipse cx="250" cy="170" rx="120" ry="60" fill="url(#rSmudge)"/>
   <ellipse cx="470" cy="300" rx="130" ry="56" fill="url(#rSmudge)"/>
   <g fill="#f3f1ea" font-family="'Segoe Print','Comic Sans MS','Bradley Hand',cursive" opacity=".88">
     <text id="chalk-date" x="548" y="118" font-size="17" text-anchor="end"></text>
-    <text x="136" y="130" font-size="24">Hello!</text>
-    <text x="136" y="164" font-size="24">Привет!</text>
-    <text x="136" y="214" font-size="15" opacity=".8">I am · Я</text>
-    <text x="136" y="240" font-size="15" opacity=".8">you are · ты</text>
+    <text x="192" y="130" font-size="24">Hello!</text>
+    <text x="192" y="164" font-size="24">Привет!</text>
+    <text x="192" y="214" font-size="15" opacity=".8">I am · Я</text>
+    <text x="192" y="240" font-size="15" opacity=".8">you are · ты</text>
     <text x="548" y="230" font-size="15" text-anchor="end" opacity=".8">1 · 2 · 3</text>
     <text x="548" y="256" font-size="15" text-anchor="end" opacity=".8">один · два</text>
   </g>
   <g fill="none" stroke="#f3f1ea" stroke-width="2.2" stroke-linecap="round" opacity=".7">
-    <path d="M136 176 q40 6 86 -2"/>
+    <path d="M192 176 q40 6 86 -2"/>
     <path d="M512 150 l6 12 l13 2 l-9 9 l2 13 l-12 -6 l-12 6 l2 -13 l-9 -9 l13 -2 z"/>
   </g>
   <!-- chalk tray -->
-  <rect x="98" y="392" width="484" height="12" rx="3" fill="#8a5f3a"/>
-  <rect x="150" y="386" width="22" height="6" rx="2" fill="#fbfaf5"/><rect x="180" y="387" width="16" height="5" rx="2" fill="#f7d36b"/>
+  <rect x="156" y="392" width="428" height="12" rx="3" fill="#8a5f3a"/>
+  <rect x="196" y="386" width="22" height="6" rx="2" fill="#fbfaf5"/><rect x="226" y="387" width="16" height="5" rx="2" fill="#f7d36b"/>
   <rect x="500" y="384" width="34" height="9" rx="2" fill="#3b4a5a"/><rect x="500" y="384" width="34" height="3" fill="#d8c8a6"/>
 
-  <!-- wall clock (right) -->
-  <g transform="translate(628 118)">
-    <circle r="30" fill="#f8f6f0" stroke="#3a3a3a" stroke-width="5"/>
-    <g stroke="#3a3a3a" stroke-width="2"><path d="M0 -24 v5 M0 24 v-5 M-24 0 h5 M24 0 h-5"/></g>
-    <path d="M0 0 L0 -17 M0 0 L11 6" stroke="#222" stroke-width="3" stroke-linecap="round"/><circle r="3" fill="#c0392b"/>
-  </g>
   <!-- low bookshelf with a globe (right) -->
   <g>
     <rect x="596" y="300" width="140" height="140" rx="3" fill="#6e4a2c"/>
@@ -221,9 +204,11 @@
   <rect x="-300" y="300" width="1280" height="250" fill="url(#rAO)"/>
   <rect x="-300" y="-300" width="1280" height="1100" fill="url(#rCorner)"/>
 </svg>
+<svg class="wx" viewBox="0 0 680 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
               <i class="dust" style="--d:0"></i><i class="dust" style="--d:1"></i><i class="dust" style="--d:2"></i>
               <i class="dust" style="--d:3"></i><i class="dust" style="--d:4"></i><i class="dust" style="--d:5"></i>
               <i class="dust" style="--d:6"></i><i class="dust" style="--d:7"></i></div>
+            <button id="season-btn" class="season-btn" type="button" aria-label="Faslni tanlash">🗓</button>
             <div id="topic-pill" class="topic-pill" hidden>
               <span aria-hidden="true">📌</span> <span class="topic-text"></span>
               <span class="topic-flash">Mavzuga qaytamiz →</span>
