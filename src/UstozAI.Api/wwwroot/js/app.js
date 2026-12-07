@@ -6,6 +6,7 @@ import { Recorder } from './recorder.js';
 import { bindPushToTalk } from './ptt.js';
 import { Sidebar, longDate, shortDate, localISO } from './sidebar.js';
 import { SeasonDirector } from './season.js';
+import { CatDirector } from './cat.js';
 import { MentorController, MOOD_LABEL } from './mentor.js';
 import { StageController } from './stage.js';
 import { ListeningController } from './listen.js';
@@ -147,7 +148,6 @@ async function enterApp(user) {
   };
   recorder = new Recorder();                        // must exist before ListeningController wires onLevel
   stage = new StageController({ avatarWrap: $('avatar-wrap'), pill: $('topic-pill') });
-  try { new SeasonDirector($('call-card'), $('season-btn')); } catch (e) { console.warn('season', e); }   // decoration only
   listener = new ListeningController({ avatar, recorder, avatarWrap: $('avatar-wrap'), clockEl: $('rec-clock'), waveCanvas: $('wave') });
   mentor = new MentorController(avatar, stage, { meter: $('anger-meter'), meterLabel: $('anger-label') });
   player.onChunkStart = (item) => {
@@ -179,6 +179,11 @@ async function enterApp(user) {
   attachments.onAdded = () => { avatar.cue('curious_inspect'); };   // Ustoz leans in to look
   attachments.onError = (m) => sysMsg(m);
   body = new BodyDirector({ card: $('call-card'), avatarWrap: $('avatar-wrap'), avatar, player });
+  try {                                                                                           // decoration only
+    const home = new SeasonDirector($('call-card'), $('season-btn'));
+    body.home = home;
+    body.cat = new CatDirector(document.querySelector('#call-card .cat-layer'), { canWander: () => !home.curtainsClosed });
+  } catch (e) { console.warn('home', e); }
   quiz = new QuizTimer($('quiz'));
   renderMicLang();
   setState('idle');
@@ -294,8 +299,8 @@ function renderHeader() {
   const chalk = document.getElementById('chalk-date');
   if (chalk) {
     const [y, m, d] = String(active.date).split('-').map(Number);
-    const months = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
-    chalk.textContent = d && m ? `${d}-${months[m - 1]}` : '';
+    chalk.dataset.date = d && m ? `${y}-${m}-${d}` : '';
+    chalk.textContent = boardDate(chalk.dataset.date);
   }
 }
 
@@ -599,7 +604,18 @@ const WHITEBOARD = {
   russian: ['Привет!', 'Как дела?', 'Я · Men', 'ты · Sen'],
   none: ['Hello!', 'Привет!', 'I am · Я · Men', 'you are · ты'],
 };
+/** "2026-12-7" → "7-dekabr" / "Dec 7" / "7 декабря" (the language on the board). */
+function boardDate(iso) {
+  const [y, m, d] = String(iso || '').split('-').map(Number);
+  if (!d || !m) return '';
+  if (activeSubject === 'english') return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (activeSubject === 'russian') return new Date(y, m - 1, d).toLocaleDateString('ru-RU', { month: 'long', day: 'numeric' });
+  const months = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+  return `${d}-${months[m - 1]}`;
+}
 async function renderWhiteboard() {
+  const chalk = document.getElementById('chalk-date');
+  if (chalk) chalk.textContent = boardDate(chalk.dataset.date);
   const lines = WHITEBOARD[activeSubject] ?? WHITEBOARD.none;
   lines.forEach((t, i) => { const el = document.getElementById(`wb-${i + 1}`); if (el) el.textContent = t; });
   const topicEl = document.getElementById('wb-topic');

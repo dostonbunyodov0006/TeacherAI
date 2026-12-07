@@ -9,7 +9,8 @@ public static class BodyActions
 {
     public static readonly string[] All =
         ["none", "look_right", "look_left", "look_up", "look_down", "face_front", "sit", "stand", "lie_down", "drink_tea",
-         "show_creator"];   // shows the creator card (photo) on screen
+         "show_creator",    // shows the creator card (photo) on screen
+         "close_curtains", "open_curtains", "jump", "hat_off", "hat_on", "scarf_off", "scarf_on", "call_cat", "release_cat"];
 }
 
 /// <summary>
@@ -33,6 +34,16 @@ public static partial class CommandRouter
            + @"|who\s+(made|created|built|developed|programmed|wrote)\s+you|who\s+is\s+your\s+(creator|author|developer|maker)|your\s+(creator|author|maker)"), "creator", "show_creator"),
         (R(@"hazil(lash)?(dim|im)|hazil qildim|шучу|пошутил|прикол|just kidding|i was joking|i'?m joking|got you"), "joke", "face_front"),
         (R(@"choy\w*\s+(ich|ichi|ichib|ichasiz|iching|ichamiz|qil)|choy\s+ichib\s+ol|выпей\w*\s+ча|пей\w*\s+ча|попей\w*\s+ча|чаю|drink\w*\s+(some\s+)?tea|have\s+(some\s+)?tea|tea\s+time"), "tea", "drink_tea"),
+        // home: curtains, clothes, the cat, a jump (before the generic posture / direction rules: "pastga qo'y" ≠ look down)
+        (R(@"parda\w*\s+(yop|tort|tor|tushir)\w*|(yop|tort)\w*\s+parda\w*|закр\w*\s+(шторы|штору|занавес\w*)|задерн\w*|(close|draw)\s+(the\s+)?curtains?"), "curtains_close", "close_curtains"),
+        (R(@"parda\w*\s+(och|ko['‘’ʻ`]?tar|yig)\w*|och\w*\s+parda\w*|откр\w*\s+(шторы|штору|занавес\w*)|раздвин\w*|open\s+(the\s+)?curtains?"), "curtains_open", "open_curtains"),
+        (R(@"(shapka|qalpoq|telpak|do['‘’ʻ`]?ppi)\w*\s+(yech|ol\b|olib\s+qo['‘’ʻ`]?y)\w*|(yech|olib\s+tashla)\w*\s+(shapka|qalpoq)\w*|сним\w*\s+(шапк\w*|шляп\w*)|take\s+off\s+(your\s+|the\s+)?(hat|beanie|cap)|(hat|beanie)\s+off"), "hat_off", "hat_off"),
+        (R(@"(shapka|qalpoq|telpak)\w*\s+kiy\w*|kiy\w*\s+(shapka|qalpoq)\w*|над[еe]н\w*\s+(шапк\w*|шляп\w*)|put\s+on\s+(your\s+|the\s+|a\s+)?(hat|beanie|cap)"), "hat_on", "hat_on"),
+        (R(@"(sharf|sharif|sharv)\w*\s+(yech|ol\b|olib\s+qo['‘’ʻ`]?y)\w*|(yech|olib\s+tashla)\w*\s+(sharf|sharif)\w*|сним\w*\s+шарф\w*|take\s+off\s+(your\s+|the\s+)?scarf|scarf\s+off"), "scarf_off", "scarf_off"),
+        (R(@"(sharf|sharif|sharv)\w*\s+(kiy|o['‘’ʻ`]?ra|tak)\w*|kiy\w*\s+(sharf|sharif)\w*|над[еe]н\w*\s+шарф\w*|put\s+on\s+(your\s+|the\s+|a\s+)?scarf"), "scarf_on", "scarf_on"),
+        (R(@"(mushuk|mushug|pishak|pishik)\w*\s+((pastga|yerga)\s+)?(qo['‘’ʻ`]?yib\s+yubor|qo['‘’ʻ`]?yvor|tushir|yerga\s+qo['‘’ʻ`]?y|bo['‘’ʻ`]?shat|qo['‘’ʻ`]?y)\w*|^\s*(qo['‘’ʻ`]?yib\s+yubor|qo['‘’ʻ`]?yvor)\w*|отпусти\w*|опусти\w*\s+(кошк\w*|кот\w*)|let\s+(it|him|her|the\s+cat)\s+go|put\s+(it|him|her|the\s+cat)\s+down"), "cat_release", "release_cat"),
+        (R(@"(mushuk|mushug|pishak|pishik)\w*\s+(chaqir|olib\s+kel|kel|ol\b|sila|erkala|qo['‘’ʻ`]?lga|ko['‘’ʻ`]?tar)\w*|(chaqir|sila|erkala)\w*\s+(mushu|pishak)\w*|pish[- ]?pish|позов\w*\s+(кошк\w*|кот\w*)|(возьми|погладь)\w*\s+(кошк\w*|кот\w*)|кис[- ]?кис|call\s+(the\s+|your\s+)?(cat|kitty)|(pet|hold|pick\s+up)\s+(the\s+|your\s+)?(cat|kitty)"), "cat_call", "call_cat"),
+        (R(@"\bsakra\w*|\bsakrab\w*|прыг\w*|подпрыг\w*|\bjump\w*|\bhop\b"), "jump", "jump"),
         (R(@"\byot(ing|gin|ib\s+ol|sang)?\b|\bdam\s+ol|ляг\w*|ложи\w*|прилеч|lie\s+down|lay\s+down|take\s+a\s+nap"), "lie", "lie_down"),
         (R(@"o['‘’ʻ`]?tir(ing|gin|ib\s+ol)?\b|садис\w*|сядь\w*|присяд\w*|sit\s+down|\bsit\b|take\s+a\s+seat"), "sit", "sit"),
         (R(@"\btur(ing|gin|ib\s+tur)?\b|o['‘’ʻ`]?rningizdan\s+tur|встан\w*|вставай\w*|stand\s+up|get\s+up"), "stand", "stand"),
@@ -78,6 +89,16 @@ public static partial class CommandRouter
     {
         ["uz-UZ"] = new()
         {
+            ["curtains_close"] = ["Xo'p, pardani yopaman. Endi diqqat faqat darsda!", "Mayli, pardani tortib qo'yaman."],
+            ["curtains_open"] = ["Mana, pardani ochdim — yorug' bo'ldi!", "Xo'p, ochaman. Tashqari qanday chiroyli!"],
+            ["jump"] = ["Hop! Mana, sakradim!", "Hop-hop! Robotlar ham sakray oladi!"],
+            ["hat_off"] = ["Xo'p, shapkamni yechdim.", "Mayli, shapkani olib qo'ydim — xonada issiq."],
+            ["hat_on"] = ["Mana, shapkamni kiydim!", "Xo'p, shapkani kiyaman."],
+            ["scarf_off"] = ["Xo'p, sharfimni yechdim.", "Mayli, sharfni olib qo'ydim."],
+            ["scarf_on"] = ["Mana, sharfimni o'radim!", "Xo'p, sharfni taqaman."],
+            ["cat_call_before"] = ["Pish-pish! Kel, Momiq, kel!", "Momiq! Pish-pish, kel bu yoqqa!"],
+            ["cat_call_after"] = ["Mana u, erkatoyim… Eshityapsanmi, qanday xurrak otyapti?", "Qara, qanday erkalanyapti! Mushugim Momiq."],
+            ["cat_release"] = ["Xo'p, bor, Momiq. Joyingga bor.", "Mayli, qo'yib yubordim — bor, uxla."],
             ["look"] = ["Qani? Qayerda?", "Nima bor u yoqda? Qani?", "Qani-qani? Hech narsa ko'rinmayapti-ku…"],
             ["joke"] = ["Eh, dalbay! Men rostdan qarabman-a…", "Eh, dalbay-ey! Ustozingni aldaysanmi?", "Hmm, hazilkash… Xo'p, darsga qaytamiz."],
             ["sit"] = ["Xo'p, o'tiraman.", "Mayli, bir o'tiraylik."],
@@ -92,6 +113,16 @@ public static partial class CommandRouter
         },
         ["ru-RU"] = new()
         {
+            ["curtains_close"] = ["Хорошо, закрою шторы. Теперь только урок!", "Ладно, задёрну шторы."],
+            ["curtains_open"] = ["Вот, открыл шторы — стало светло!", "Хорошо, открываю. Как красиво на улице!"],
+            ["jump"] = ["Хоп! Вот, прыгнул!", "Хоп-хоп! Роботы тоже умеют прыгать!"],
+            ["hat_off"] = ["Хорошо, снял шапку.", "Ладно, сниму шапку — в комнате тепло."],
+            ["hat_on"] = ["Вот, надел шапку!", "Хорошо, надеваю шапку."],
+            ["scarf_off"] = ["Хорошо, снял шарф.", "Ладно, сниму шарф."],
+            ["scarf_on"] = ["Вот, повязал шарф!", "Хорошо, надену шарф."],
+            ["cat_call_before"] = ["Кис-кис! Иди сюда, Момик!", "Момик! Кис-кис, иди ко мне!"],
+            ["cat_call_after"] = ["Вот он, мой ласковый… Слышишь, как мурчит?", "Смотри, как ластится! Это мой кот Момик."],
+            ["cat_release"] = ["Ну, беги, Момик. Иди на своё место.", "Ладно, отпустил — иди поспи."],
             ["look"] = ["Где? Что там?", "Куда смотреть? Где?", "Где-где? Ничего не вижу…"],
             ["joke"] = ["Эх, балбес! А я ведь правда посмотрел…", "Эх ты, шутник! Учителя обманываешь?", "Хм, шутник… Ладно, вернёмся к уроку."],
             ["sit"] = ["Хорошо, сажусь.", "Ладно, присяду."],
@@ -106,6 +137,16 @@ public static partial class CommandRouter
         },
         ["en-US"] = new()
         {
+            ["curtains_close"] = ["Okay, I'll close the curtains. Now — focus on the lesson!", "Sure, let me draw the curtains."],
+            ["curtains_open"] = ["There, curtains open — much brighter!", "Okay, opening them. Look how lovely it is outside!"],
+            ["jump"] = ["Hop! There, I jumped!", "Hop-hop! Robots can jump too!"],
+            ["hat_off"] = ["Okay, hat off.", "Sure, I'll take my hat off — it's warm in here."],
+            ["hat_on"] = ["There, hat on!", "Okay, putting my hat on."],
+            ["scarf_off"] = ["Okay, scarf off.", "Sure, I'll take my scarf off."],
+            ["scarf_on"] = ["There, scarf on!", "Okay, putting my scarf on."],
+            ["cat_call_before"] = ["Here, kitty kitty! Come here, Momiq!", "Momiq! Come here, kitty!"],
+            ["cat_call_after"] = ["Here he is, my sweetie… Can you hear him purring?", "Look how cuddly he is! This is my cat Momiq."],
+            ["cat_release"] = ["Off you go, Momiq. Back to your spot.", "Okay, I let him go — go have a nap."],
             ["look"] = ["Where? What's over there?", "Where am I looking? Where?", "Where, where? I don't see anything…"],
             ["joke"] = ["Ugh, you goof! I actually looked…", "Oh, you prankster! Fooling your teacher, huh?", "Hmm, a comedian… Fine, back to the lesson."],
             ["sit"] = ["Alright, I'll sit down.", "Sure, let me take a seat."],
@@ -157,6 +198,17 @@ public static partial class CommandRouter
                 emotion = "shy_flustered";
                 segs = [Seg("sigh_sfx", "neutral", "Ahh…", 1), Seg("speech", "neutral", Pick(lang, "lie"))];
                 cues = [Cue("slow_blink", 1, 0.3)];
+                break;
+            case "cat_call":
+                // call first, the cat comes and jumps into the lap (client waits on it), then the line about it
+                emotion = "teaching"; beforeSegment = 1; newRage = Math.Max(0, rage - 2);
+                segs = [Seg("speech", "encouraging", Pick(lang, "cat_call_before")), Seg("speech", "encouraging", Pick(lang, "cat_call_after"))];
+                cues = [Cue("mouth_smile", 1, 0.0), Cue("slow_blink", 1, 0.5)];
+                break;
+            case "jump":
+                emotion = "encouraging";
+                segs = [Seg("speech", "encouraging", Pick(lang, "jump"))];
+                cues = [Cue("mouth_smile", 0, 0.2), Cue("brow_raise", 0, 0.0)];
                 break;
             case "creator":
                 emotion = "teaching"; beforeSegment = -1; newRage = Math.Max(0, rage - 3);   // a proud, warm moment

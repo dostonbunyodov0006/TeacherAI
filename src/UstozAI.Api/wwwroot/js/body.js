@@ -201,6 +201,30 @@ const FRONT = `
   <radialGradient id="fPorcelain" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#e8eef7"/><stop offset="1" stop-color="#b9c6da"/></radialGradient>
   <radialGradient id="fTea" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#c47a28"/><stop offset="1" stop-color="#6b3a10"/></radialGradient>
 </defs>
+<!-- the cat on Teacher's lap: lying sideways, head up; eyes close and it purrs while being petted -->
+<g id="b-cat" opacity="0">
+  <g class="hc-wrap">
+    <path class="hc-tail" d="M40 -2 C58 0 66 14 60 30" fill="none" stroke="#d9893f" stroke-width="8" stroke-linecap="round"/>
+    <ellipse cx="6" cy="-12" rx="42" ry="17" fill="#d9893f"/>
+    <path d="M-6 -27 q4 10 0 24 M8 -28 q4 10 0 25 M22 -26 q4 9 0 22" stroke="#b8692b" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="-22" cy="2" rx="13" ry="5" fill="#e09a50"/><ellipse cx="-6" cy="3" rx="11" ry="4.5" fill="#e09a50"/>
+    <g class="hc-head">
+      <circle cx="-38" cy="-24" r="15" fill="#e09a50"/>
+      <path d="M-51 -31 L-50 -48 L-40 -37 Z M-33 -38 L-24 -50 L-24 -30 Z" fill="#e09a50"/>
+      <path d="M-48.5 -34 L-48 -43 L-43 -37 Z M-30 -37 L-26 -44 L-26.5 -33 Z" fill="#f4b9a0"/>
+      <g class="hc-open"><circle cx="-44" cy="-25" r="2.6" fill="#2a3a1a"/><circle cx="-32" cy="-25" r="2.6" fill="#2a3a1a"/>
+        <circle cx="-43.2" cy="-26" r=".9" fill="#fff"/><circle cx="-31.2" cy="-26" r=".9" fill="#fff"/></g>
+      <g class="hc-shut" stroke="#5a3a20" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M-47 -25 q3 -3 6 0 M-35 -25 q3 -3 6 0"/></g>
+      <path d="M-38 -19 l-2 2 h4 Z" fill="#c46a6a"/><path d="M-38 -17 q-3 3 -5 1 M-38 -17 q3 3 5 1" stroke="#5a3a20" stroke-width="1" fill="none"/>
+      <g stroke="#fff" stroke-width=".8" opacity=".8"><path d="M-46 -19 l-10 -2 M-46 -17 l-10 2 M-30 -19 l10 -2 M-30 -17 l10 2"/></g>
+    </g>
+  </g>
+  <g class="hc-hearts" fill="#ff6b8a">
+    <path d="M0 0 c-3 -4 -9 -1 -6 4 l6 6 l6 -6 c3 -5 -3 -8 -6 -4 z" transform="translate(-48 -56)"/>
+    <path d="M0 0 c-3 -4 -9 -1 -6 4 l6 6 l6 -6 c3 -5 -3 -8 -6 -4 z" transform="translate(-26 -64) scale(.7)"/>
+    <path d="M0 0 c-3 -4 -9 -1 -6 4 l6 6 l6 -6 c3 -5 -3 -8 -6 -4 z" transform="translate(-60 -70) scale(.55)"/>
+  </g>
+</g>
 <g id="b-front-fig">
   <path id="b-upper-r" fill="url(#fSuitSide)" stroke="#8d96a3" stroke-width="1.2"/>
   <circle id="b-elbow-r" r="12" fill="#2f343c"/>
@@ -282,6 +306,9 @@ export class BodyDirector {
   #pouring = false; #lastT = 0;
   #closeRect = null;
   #lookTimer = 0;
+  #catHeld = false; #petting = false; #catT = 0;
+  /** CatDirector (set by the app) and SeasonDirector (curtains, clothes). */
+  cat = null; home = null;
   posture = 'stand';
 
   constructor({ card, avatarWrap, avatar, player }) {
@@ -293,6 +320,8 @@ export class BodyDirector {
     SET(this.#svg, 'aria-hidden', 'true');
     this.#svg.innerHTML = ROOM;
     card.insertBefore(this.#svg, avatarWrap);
+    const catLayer = card.querySelector('.cat-layer');
+    if (catLayer) card.insertBefore(catLayer, avatarWrap);
     this.#front = this.#svg.cloneNode(false);
     this.#front.classList.add('body-front');
     this.#front.innerHTML = FRONT;
@@ -301,7 +330,7 @@ export class BodyDirector {
                       'knee-l', 'knee-r', 'shoe-l', 'shoe-r', 'neck', 'torso', 'shirt', 'collar', 'tie', 'knot', 'lapel-l', 'lapel-r',
                       'pocket', 'square', 'hem', 'btn1', 'btn2', 'upper-l', 'fore-l', 'elbow-l', 'cuff-l', 'hand-l',
                       'upper-r', 'fore-r', 'elbow-r', 'cuff-r', 'hand-r', 'piala', 'steam', 'front-fig', 'belly', 'chest', 'chest-glow', 'shoulder-l', 'shoulder-r', 'pot', 'pot-steam', 'pot-shadow',
-                      'stream', 'tea', 'tea-shine', 'scarf'])
+                      'stream', 'tea', 'tea-shine', 'scarf', 'cat'])
       this.#el[id] = this.#svg.querySelector('#b-' + id) ?? this.#front.querySelector('#b-' + id);
     requestAnimationFrame(this.#tick);
   }
@@ -311,7 +340,22 @@ export class BodyDirector {
   /** Perform a body action. Resolves when it is complete enough for the next speech segment to play. */
   async perform(action) {
     clearTimeout(this.#lookTimer);
+    if (this.#catHeld && ['stand', 'lie_down', 'drink_tea', 'jump'].includes(action)) await this.#releaseCat();
     switch (action) {
+      case 'call_cat': await this.#holdCat(); return;
+      case 'release_cat': await this.#releaseCat(); return;
+      case 'jump': await this.#jump(); return;
+      case 'close_curtains': case 'open_curtains': {
+        this.#look(-0.8, -0.2);                                   // a glance at the window
+        await sleep(500);
+        this.home?.curtains(action === 'close_curtains');
+        await sleep(1300);
+        this.#look(0, 0);
+        return;
+      }
+      case 'hat_off': case 'hat_on': case 'scarf_off': case 'scarf_on':
+        await this.home?.wardrobe(action.startsWith('hat') ? 'hat' : 'scarf', action.endsWith('_on'));
+        return;
       case 'look_right': case 'look_left': case 'look_up': case 'look_down': {
         const turn = action === 'look_right' ? 1 : action === 'look_left' ? -1 : 0;
         const pitch = action === 'look_up' ? -1 : action === 'look_down' ? 1 : 0;
@@ -335,6 +379,53 @@ export class BodyDirector {
       case 'show_creator': this.#showCreator(); await sleep(300); return;
       default: return;
     }
+  }
+
+  /** Where the cat lies on the lap (scene coords), from the sitting pose. */
+  #lap() { return { x: POSTURE.sit.hipX + 4, y: POSTURE.sit.hipY - 4 }; }
+
+  /** "Mushugingni chaqir": sit down, the cat comes and jumps into the lap; Teacher holds and strokes it. */
+  async #holdCat() {
+    if (this.#catHeld) { this.#petting = true; return; }
+    if (this.posture !== 'sit') await this.#setPosture('sit'); else this.#enterWide();
+    const lap = this.#lap();
+    this.#look(0.5, 0.5);                                         // watching it come
+    this.#hands = { l: { x: lap.x - 40, y: lap.y + 8 }, r: { x: lap.x + 46, y: lap.y - 4 } };   // arms open for it
+    if (this.cat) await this.cat.comeTo(lap); else await sleep(600);
+    this.#catHeld = true; this.#petting = true;
+    SET(this.#el.cat, 'opacity', '1');
+    this.#el.cat.classList.add('petted');
+    this.cat?.purr(true);
+    this.#look(0, 0.55);                                          // looks down at the cat …
+    clearTimeout(this.#catT);
+    this.#catT = setTimeout(() => this.#look(0, 0.15), 3200);     // … then back to the student, still stroking
+  }
+
+  /** "Qo'yib yubor": stop stroking, the cat hops down and goes back to its place. */
+  async #releaseCat() {
+    if (!this.#catHeld) return;
+    clearTimeout(this.#catT);
+    this.#petting = false; this.#catHeld = false;
+    this.cat?.purr(false);
+    this.#el.cat.classList.remove('petted');
+    SET(this.#el.cat, 'opacity', '0');
+    this.#hands = { l: null, r: null };
+    this.#look(0.4, 0.4);                                         // sees it off
+    this.cat?.leave(this.#lap());
+    await sleep(700);
+    this.#look(0, 0);
+  }
+
+  /** "Sakra": a hop with anticipation and squash — in the close-up the whole bust, in the wide shot the puppet stands first. */
+  async #jump() {
+    if (this.posture !== 'stand') await this.perform('stand');
+    await this.#wrap.animate([
+      { transform: 'translateY(0) scale(1,1)' },
+      { transform: 'translateY(4%) scale(1.06,.92)', offset: 0.18 },
+      { transform: 'translateY(-16%) scale(.96,1.05)', offset: 0.5, easing: 'cubic-bezier(.3,0,.7,1)' },
+      { transform: 'translateY(2%) scale(1.05,.94)', offset: 0.82 },
+      { transform: 'translateY(0) scale(1,1)' },
+    ], { duration: 950, easing: 'ease-out', composite: 'add' }).finished.catch(() => {});
   }
 
   /** "Seni kim yaratgan?" → the creator card with his photo; Teacher glances at it, then back to you. */
@@ -382,7 +473,7 @@ export class BodyDirector {
     this.#closeRect = { x: w.left - c.left, y: w.top - c.top, w: w.width, h: w.height };
     this.#mixTarget = 1;
     this.#card.classList.add('wide');
-    this.#card.querySelectorAll('.scene svg').forEach((v) => v.setAttribute('preserveAspectRatio', 'xMidYMax slice'));   // floor matches the puppet
+    this.#card.querySelectorAll('.scene svg, .cat-layer').forEach((v) => v.setAttribute('preserveAspectRatio', 'xMidYMax slice'));   // floor matches the puppet
   }
 
   /** Pour from the choynak until the piala is full, put the pot back, then take the piala and sip. */
@@ -440,7 +531,7 @@ export class BodyDirector {
     if (this.#mix > 0.001) this.#draw(performance.now() / 1000);
     else if (this.#card.classList.contains('wide')) {
       this.#card.classList.remove('wide'); this.#wrap.removeAttribute('style');
-      this.#card.querySelectorAll('.scene svg').forEach((v) => v.setAttribute('preserveAspectRatio', 'xMidYMid slice'));   // close-up: keep the chalkboard in view
+      this.#card.querySelectorAll('.scene svg, .cat-layer').forEach((v) => v.setAttribute('preserveAspectRatio', 'xMidYMid slice'));   // close-up: keep the chalkboard in view
     }
     requestAnimationFrame(this.#tick);
   };
@@ -510,6 +601,12 @@ export class BodyDirector {
       : p.lie > 0.5 && side > 0 ? { x: hip.x + 26, y: hip.y - 6 }
       : p.lie > 0.5 ? { x: N.x - 30, y: N.y + 40 }
       : { x: S.x + side * 10, y: S.y + 168 };
+    if (this.#catHeld) {
+      const lap = this.#lap(), st = (Math.sin(time * 2.3) + 1) / 2;            // slow strokes from the head to the tail
+      this.#hands.l = { x: lap.x - 22, y: lap.y + 14 };
+      if (this.#petting) this.#hands.r = { x: lap.x - 30 + st * 58, y: lap.y - 34 + Math.sin(st * Math.PI) * -4 };
+      SET(el.cat, 'transform', `translate(${f1(lap.x)} ${f1(lap.y + 6 + Math.sin(time * 1.6) * 0.8)})`);
+    }
     const handTarget = (key, S, K, side) => {
       const want = this.#hands[key] === 'mouth' ? mouth : this.#hands[key] === 'pot' ? this.#potHandle()
         : this.#hands[key] ?? rest(S, K, side);

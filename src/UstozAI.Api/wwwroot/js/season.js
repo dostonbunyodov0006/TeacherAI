@@ -120,25 +120,23 @@ function windowSvg() {
   <path d="M112 ${W.y + W.h + 2} L108 ${W.y + W.h - 22} L136 ${W.y + W.h - 22} L132 ${W.y + W.h + 2} Z" fill="#b5653a"/>
   <path d="M122 ${W.y + W.h - 22} C112 ${W.y + W.h - 44} 108 ${W.y + W.h - 54} 116 ${W.y + W.h - 58} C120 ${W.y + W.h - 44} 122 ${W.y + W.h - 34} 122 ${W.y + W.h - 22}
            C125 ${W.y + W.h - 40} 132 ${W.y + W.h - 50} 140 ${W.y + W.h - 52} C142 ${W.y + W.h - 40} 132 ${W.y + W.h - 30} 122 ${W.y + W.h - 22}" fill="#4f9a5a"/>
-  <!-- curtains with tie-backs -->
-  <path d="M-14 74 L22 74 C14 150 24 230 14 340 L-14 340 Z" fill="#7a8f6a"/>
-  <path d="M170 74 L132 74 C140 150 130 230 142 340 L170 340 Z" fill="#7a8f6a"/>
-  <g stroke="#5f7352" stroke-width="2" opacity=".6" fill="none"><path d="M-2 80 C-4 170 2 260 -6 336"/><path d="M10 80 C8 170 16 260 6 336"/>
-    <path d="M158 80 C160 170 152 260 160 336"/><path d="M146 80 C148 170 140 260 152 336"/></g>
-  <path d="M12 222 q10 6 2 14 M136 222 q-10 6 -2 14" stroke="#d4a93c" stroke-width="5" fill="none" stroke-linecap="round"/>
-  <rect x="-12" y="66" width="190" height="9" rx="4" fill="#6e4a2c"/>
-  <!-- the cat, asleep on the dresser: breathing, a lazy tail -->
-  <g class="cat" transform="translate(620 344)">
-    <path class="cat-tail" d="M26 -6 C46 -6 52 -18 44 -26" fill="none" stroke="#d9893f" stroke-width="8" stroke-linecap="round"/>
-    <g class="cat-body"><ellipse cx="0" cy="-15" rx="32" ry="16" fill="#d9893f"/>
-      <path d="M-8 -29 q4 10 0 22 M4 -30 q4 10 0 24 M16 -27 q4 8 0 20" stroke="#b8692b" stroke-width="3" fill="none" stroke-linecap="round"/></g>
-    <g class="cat-head"><circle cx="-28" cy="-12" r="13" fill="#e09a50"/>
-      <path d="M-38 -20 L-36 -33 L-29 -23 Z M-22 -23 L-15 -32 L-15 -18 Z" fill="#e09a50"/>
-      <path d="M-35 -21 L-34.5 -28 L-31 -23 Z" fill="#f4b9a0"/>
-      <path d="M-35 -12 q3 2 6 0 M-25 -12 q3 2 6 0" stroke="#5a3a20" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-      <circle cx="-27" cy="-7" r="1.4" fill="#c46a6a"/></g>
-    <ellipse cx="-14" cy="-1" rx="12" ry="4" fill="#e09a50"/>
+  <!-- curtains: drawn closed, opened by scaling toward the sides (Teacher can close / open them) -->
+  <rect class="curtain-dim" x="-300" y="-300" width="1280" height="1100"/>
+  <g class="curtain curtain-l">
+    <path d="M-14 74 L80 74 C74 150 84 230 76 340 L-14 340 Z" fill="#7a8f6a"/>
+    <g stroke="#5f7352" stroke-width="2.4" opacity=".6" fill="none"><path d="M4 80 C2 170 8 260 0 336"/><path d="M24 80 C22 170 30 260 20 336"/>
+      <path d="M44 80 C42 170 50 260 40 336"/><path d="M62 80 C60 170 68 260 58 336"/></g>
+    <path d="M-14 334 L76 334 L76 340 L-14 340 Z" fill="#d4a93c" opacity=".8"/>
   </g>
+  <g class="curtain curtain-r">
+    <path d="M170 74 L74 74 C80 150 70 230 80 340 L170 340 Z" fill="#7a8f6a"/>
+    <g stroke="#5f7352" stroke-width="2.4" opacity=".6" fill="none"><path d="M152 80 C154 170 146 260 154 336"/><path d="M132 80 C134 170 126 260 134 336"/>
+      <path d="M112 80 C114 170 106 260 114 336"/><path d="M94 80 C96 170 88 260 96 336"/></g>
+    <path d="M80 334 L170 334 L170 340 L80 340 Z" fill="#d4a93c" opacity=".8"/>
+  </g>
+  <path class="tieback" d="M12 222 q10 6 2 14 M136 222 q-10 6 -2 14" stroke="#d4a93c" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <rect x="-12" y="66" width="190" height="9" rx="4" fill="#6e4a2c"/>
+  <g fill="#8a6a2a">${[-6, 8, 22, 36, 50, 64].map((x) => `<circle class="ring-l" cx="${x}" cy="74" r="3"/>`).join('')}</g>
   <!-- wall clock: real time -->
   <g transform="translate(578 110)">
     <circle r="27" fill="#000" opacity=".18" transform="translate(2 3)"/>
@@ -184,11 +182,33 @@ export class SeasonDirector {
   #apply() {
     const s = this.season;
     this.#card.dataset.season = s;
+    delete this.#card.dataset.hat; delete this.#card.dataset.scarf;       // a new season → the season's own outfit
     document.documentElement.dataset.season = s;            // the wide-shot body (gloves) reads it too
     this.#btn.textContent = SEASON_ICON[s];
     const label = `Fasl: ${SEASON_LABEL[s]}${this.#choice === 'auto' ? ' (avto)' : ''}`;
     this.#btn.title = label; this.#btn.setAttribute('aria-label', label + ' — o\'zgartirish');
     for (const b of this.#menu.querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.v === this.#choice));
+  }
+
+  /** Teacher closes / opens the curtains ("pardani yop"). */
+  curtains(closed) { this.#card.classList.toggle('curtains-closed', closed); }
+  get curtainsClosed() { return this.#card.classList.contains('curtains-closed'); }
+
+  /** Hat / scarf on or off ("shapkangni yech", "sharfingni kiy") — animated, overrides the season's outfit. */
+  async wardrobe(item, on) {
+    const sel = item === 'hat' ? '#avatar .acc-hat' : '#avatar .acc-scarf';
+    const el = this.#card.querySelector(sel);
+    const lift = item === 'hat' ? 'translate(0px,-90px) rotate(-14deg)' : 'translate(0px,40px) scale(.9)';
+    const visible = el && getComputedStyle(el).display !== 'none';
+    if (!on) {
+      if (visible) await el.animate([{ transform: 'none', opacity: 1 }, { transform: lift, opacity: 0 }],
+        { duration: 700, easing: 'cubic-bezier(.5,0,.6,1)' }).finished.catch(() => {});
+      this.#card.dataset[item] = 'off';
+    } else {
+      this.#card.dataset[item] = 'on';
+      if (!visible && el) await el.animate([{ transform: lift, opacity: 0 }, { transform: 'none', opacity: 1 }],
+        { duration: 750, easing: 'cubic-bezier(.3,1.3,.6,1)' }).finished.catch(() => {});
+    }
   }
 
   #buildMenu() {

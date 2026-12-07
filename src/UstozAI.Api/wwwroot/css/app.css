@@ -895,3 +895,55 @@ dialog.subject-picker::backdrop { background: #04070dcc; backdrop-filter: blur(3
 @keyframes catTail { 0%, 60%, 100% { transform: rotate(0deg); } 70% { transform: rotate(-14deg); } 80% { transform: rotate(6deg); } 90% { transform: rotate(-8deg); } }
 .wx .cat-head { transform-box: fill-box; transform-origin: 80% 80%; animation: catHead 11s ease-in-out infinite; }
 @keyframes catHead { 0%, 85%, 100% { transform: rotate(0deg); } 90% { transform: rotate(-4deg); } }
+
+/* ===== Sharp home (no blur), closable curtains, clothes on demand, the cat ===== */
+.call-card:not(.wide) .scene .room, .call-card.wide .scene .room, .call-card:not(.wide) .scene .wx { filter: none; }
+.call-card[data-style="soft"] .scene .room { filter: brightness(1.05) saturate(1.06); }
+.call-card[data-style="savage"] .scene .room { filter: brightness(.88) contrast(1.05); }
+.wx .curtain { transform-box: view-box; transition: transform 1.6s cubic-bezier(.45,0,.3,1); }
+.wx .curtain-l { transform-origin: -14px 0; transform: scaleX(.38); }
+.wx .curtain-r { transform-origin: 170px 0; transform: scaleX(.4); }
+.call-card.curtains-closed .wx .curtain { transform: scaleX(1); }
+.wx .tieback { transition: opacity .6s; }
+.call-card.curtains-closed .wx .tieback { opacity: 0; }
+.wx .curtain-dim { fill: #1a1410; opacity: 0; transition: opacity 1.6s; pointer-events: none; }
+.call-card.curtains-closed .wx .curtain-dim { opacity: .14; }
+.scene .room .beam { transition: opacity 1.6s; }
+.call-card.curtains-closed .scene .room .beam { opacity: 0; }
+/* hat / scarf asked on or off: override the season's outfit */
+.call-card[data-hat="off"] #avatar .acc-hat, .call-card[data-scarf="off"] #avatar .acc-scarf,
+.call-card[data-scarf="off"] .body-scene .acc-scarf { display: none !important; }
+.call-card[data-hat="on"] #avatar .acc-hat, .call-card[data-scarf="on"] #avatar .acc-scarf,
+.call-card[data-scarf="on"] .body-scene .acc-scarf { display: inline !important; }
+.call-card[data-hat="off"] #avatar #antenna { display: inline !important; }
+.call-card[data-hat="on"] #avatar #antenna { display: none !important; }
+#avatar .acc { transform-box: fill-box; transform-origin: 50% 100%; }
+/* the cat */
+.call-card .cat-layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 0; }
+.cat .pose { display: none; }
+.cat[data-pose="sleep"] .pose-sleep, .cat[data-pose="walk"] .pose-walk, .cat[data-pose="watch"] .pose-watch { display: inline; }
+.cat .cat-inner { transform-box: fill-box; transform-origin: 50% 100%; }
+.cat .cat-body { transform-box: fill-box; transform-origin: 50% 100%; animation: catBreath 3.6s ease-in-out infinite; }
+.cat .cat-tail { transform-box: fill-box; transform-origin: 0% 80%; animation: catTail 7s ease-in-out infinite; }
+.cat .cat-head { transform-box: fill-box; transform-origin: 80% 80%; animation: catHead 11s ease-in-out infinite; }
+.cat .leg { transform-box: fill-box; transform-origin: 50% 0%; }
+.cat.walking .l1, .cat.walking .l4 { animation: catLeg .36s ease-in-out infinite alternate; }
+.cat.walking .l2, .cat.walking .l3 { animation: catLeg .36s ease-in-out infinite alternate-reverse; }
+@keyframes catLeg { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+.cat .walk-tail { transform-box: fill-box; transform-origin: 0% 100%; animation: catTail 2.4s ease-in-out infinite; }
+.cat .watch-tail { transform-box: fill-box; transform-origin: 100% 50%; animation: catTail 4s ease-in-out infinite; }
+.cat .watch-head { transform-box: fill-box; transform-origin: 50% 90%; animation: catWatch 6s ease-in-out infinite; }
+@keyframes catWatch { 0%, 30% { transform: rotate(0deg); } 40%, 55% { transform: rotate(-14deg) translateY(-1px); } 70%, 85% { transform: rotate(10deg); } 100% { transform: rotate(0deg); } }
+/* held + petted: eyes close, head rubs up into the hand, purring tremble, hearts */
+#b-cat .hc-shut, #b-cat .hc-hearts { opacity: 0; }
+#b-cat.petted .hc-shut { opacity: 1; } #b-cat.petted .hc-open { opacity: 0; }
+#b-cat .hc-head { transform-box: fill-box; transform-origin: 70% 90%; }
+#b-cat.petted .hc-head { animation: catRub 2.7s ease-in-out infinite; }
+@keyframes catRub { 0%, 100% { transform: rotate(0deg); } 40% { transform: rotate(-12deg) translateY(-2px); } 60% { transform: rotate(-8deg); } }
+#b-cat.petted .hc-wrap { animation: catPurr .09s linear infinite alternate; }
+@keyframes catPurr { from { transform: translateY(0); } to { transform: translateY(.6px); } }
+#b-cat .hc-tail { transform-box: fill-box; transform-origin: 0% 0%; animation: catTail 3.4s ease-in-out infinite; }
+#b-cat.petted .hc-hearts { animation: catHearts 2.6s ease-out infinite; }
+@keyframes catHearts { 0% { opacity: 0; transform: translateY(8px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+@media (prefers-reduced-motion: reduce) { .cat *, #b-cat * { animation: none !important; } }
+.call-card.wide .scene { filter: brightness(.92); }
